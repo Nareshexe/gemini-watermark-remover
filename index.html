@@ -465,8 +465,14 @@
           <iconify-icon icon="ph:upload-simple-bold"></iconify-icon>
         </div>
         <p class="dropzone-title">Upload or drag your Gemini or Nano Banana Image</p>
-        <p class="dropzone-sub">Supports PNG, JPG, WebP</p>
-        <input id="img-input" type="file" accept="image/*" class="hidden" />
+        <p class="dropzone-sub">Upload up to 5 images &bull; Supports PNG, JPG, WebP</p>
+        <input id="img-input" type="file" accept="image/png, image/jpeg, image/webp" multiple class="hidden" />
+      </div>
+
+      <!-- Batch Selection / Validation Alert Banner -->
+      <div id="img-batch-alert" class="batch-item-alert alert-error hidden mt-4">
+        <iconify-icon icon="ph:warning-circle-bold" width="20"></iconify-icon>
+        <span id="img-batch-alert-text"></span>
       </div>
 
       <!-- Image Tuner & Live Preview Container -->
@@ -554,6 +560,32 @@
           </button>
           <button id="btn-img-export" class="btn btn-primary">
             <iconify-icon icon="ph:eraser"></iconify-icon> Remove &amp; Export Image
+          </button>
+        </div>
+      </div>
+
+      <!-- Batch Image Processing Container -->
+      <div id="img-batch-container" class="batch-container hidden mt-4">
+        <div class="batch-header text-center">
+          <h3 id="batch-progress-title" class="font-bold text-base mb-1">Processing Batch</h3>
+          <p id="batch-progress-count" class="text-xs text-muted mb-2">0 of 0 completed</p>
+          <div class="progress-bar-container">
+            <div id="batch-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Container for individual batch cards -->
+        <div id="batch-items-list" class="batch-items-list mt-4"></div>
+
+        <!-- Batch Action Bar: ZIP download and reset -->
+        <div id="batch-actions-bar" class="batch-actions-bar mt-4 flex flex-wrap gap-2 justify-center items-center">
+          <button type="button" id="btn-batch-download-zip" class="btn btn-primary" disabled>
+            <iconify-icon icon="ph:download-simple-bold" width="16"></iconify-icon>
+            <span>Download All Cleaned Images (.ZIP)</span>
+          </button>
+          <button type="button" id="btn-batch-reset" class="btn btn-secondary text-xs">
+            <iconify-icon icon="ph:arrow-counter-clockwise" width="16"></iconify-icon>
+            <span>Start New Batch</span>
           </button>
         </div>
       </div>
