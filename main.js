@@ -1282,9 +1282,7 @@ function smoothScrollTo(element, offset = 75) {
 }
 
 function init() {
-  initTabs();
   initImageRemover();
-  initVideoRemover();
 }
 
 if (document.readyState === 'loading') {
@@ -1483,11 +1481,11 @@ function initImageRemover() {
     if (currentDetected) {
       if (currentDetected.matchFound) {
         badgeEl.className = 'detect-badge';
-        badgeEl.innerHTML = `<iconify-icon icon="ph:scan" width="16" style="color: #6366f1;"></iconify-icon> <span>Auto-Detected: <strong>${currentDetected.name}</strong> (${Math.round(currentDetected.score * 100)}% match)</span>`;
+        badgeEl.innerHTML = `<iconify-icon icon="ph:scan" width="16" style="color: #c8ff2e;"></iconify-icon> <span>Auto-Detected: <strong>${currentDetected.name}</strong> (${Math.round(currentDetected.score * 100)}% match)</span>`;
         badgeEl.classList.remove('hidden');
       } else {
         badgeEl.className = 'detect-badge warning';
-        badgeEl.innerHTML = `<iconify-icon icon="ph:info" width="16" style="color: #d97706;"></iconify-icon> <span>Standard Preset Applied (${currentDetected.name})</span>`;
+        badgeEl.innerHTML = `<iconify-icon icon="ph:info" width="16" style="color: #fbbf24;"></iconify-icon> <span>Standard Preset Applied (${currentDetected.name})</span>`;
         badgeEl.classList.remove('hidden');
       }
     } else {
@@ -1792,14 +1790,14 @@ function initImageRemover() {
           cleanWrapper.innerHTML = `<img src="${item.cleanedUrl}" alt="Cleaned preview" class="batch-thumb-img" />`;
         } else if (status === 'needs-review') {
           cleanWrapper.innerHTML = `
-            <div class="batch-thumb-placeholder" style="color: #92400e; border-color: #fde68a; background: #fffbeb;">
+            <div class="batch-thumb-placeholder" style="color: #fde68a; border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.12);">
               <iconify-icon icon="ph:warning" width="22"></iconify-icon>
               <span>Skipped (Review)</span>
             </div>
           `;
         } else if (status === 'failed') {
           cleanWrapper.innerHTML = `
-            <div class="batch-thumb-placeholder" style="color: #991b1b; border-color: #fecaca; background: #fef2f2;">
+            <div class="batch-thumb-placeholder" style="color: #ff99be; border-color: rgba(255, 77, 141, 0.5); background: rgba(255, 77, 141, 0.12);">
               <iconify-icon icon="ph:x-circle" width="22"></iconify-icon>
               <span>Failed</span>
             </div>
@@ -2113,7 +2111,7 @@ function initImageRemover() {
 
               const a = document.createElement('a');
               a.href = zipUrl;
-              a.download = 'gemini_cleaned_images.zip';
+              a.download = 'unblendr_cleaned_images.zip';
               document.body.appendChild(a);
               a.click();
               document.body.removeChild(a);
@@ -2339,7 +2337,7 @@ function initImageRemover() {
     mainCanvas.height = Math.round(height * scale);
     const mctx = mainCanvas.getContext('2d');
     mctx.drawImage(offscreen, 0, 0, mainCanvas.width, mainCanvas.height);
-    mctx.strokeStyle = '#6366f1';
+    mctx.strokeStyle = '#c8ff2e';
     mctx.lineWidth = 2;
     mctx.strokeRect(wm.x * scale, wm.y * scale, wm.width * scale, wm.height * scale);
 
@@ -2350,7 +2348,7 @@ function initImageRemover() {
       zctx.drawImage(currentOriginalBitmap, roi.x, roi.y, roi.width, roi.height, 0, 0, zoomCanvas.width, zoomCanvas.height);
       const sx = zoomCanvas.width / roi.width;
       const sy = zoomCanvas.height / roi.height;
-      zctx.strokeStyle = '#2563eb';
+      zctx.strokeStyle = '#22d3ee';
       zctx.lineWidth = 2;
       zctx.strokeRect((wm.x - roi.x) * sx, (wm.y - roi.y) * sy, wm.width * sx, wm.height * sy);
     }
@@ -2364,7 +2362,7 @@ function initImageRemover() {
 
       const sx = zoomCleanedCanvas.width / roi.width;
       const sy = zoomCleanedCanvas.height / roi.height;
-      zctx.strokeStyle = '#16a34a';
+      zctx.strokeStyle = '#c8ff2e';
       zctx.lineWidth = 2;
       zctx.strokeRect((wm.x - roi.x) * sx, (wm.y - roi.y) * sy, wm.width * sx, wm.height * sy);
     }
@@ -2428,10 +2426,10 @@ function initImageRemover() {
       resultsArea.classList.remove('hidden');
       resultsArea.innerHTML = `
         <div class="card">
-          <h3 class="font-bold text-center mb-4">Image Watermark Cleaned Successfully!</h3>
+          <h3 class="font-bold text-center mb-4">Image Restored Successfully!</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p class="text-xs mb-2">Original (${width}x${height}px)</p>
+              <p class="text-xs mb-2 text-muted">Original (${width}x${height}px)</p>
               <div class="checker p-2 text-center">
                 <img src="${originalUrl}" alt="Original image with watermark (${width}x${height}px)" style="max-height: 250px; margin: 0 auto; object-fit: contain; width: 100%;" />
               </div>
@@ -2548,11 +2546,11 @@ function initVideoRemover() {
     if (currentDetected) {
       if (currentDetected.matchFound) {
         badgeEl.className = 'detect-badge';
-        badgeEl.innerHTML = `<iconify-icon icon="ph:scan" width="16" style="color: #6366f1;"></iconify-icon> <span>Auto-Detected: <strong>${currentDetected.name}</strong> (${Math.round(currentDetected.score * 100)}% match)</span>`;
+        badgeEl.innerHTML = `<iconify-icon icon="ph:scan" width="16" style="color: #c8ff2e;"></iconify-icon> <span>Auto-Detected: <strong>${currentDetected.name}</strong> (${Math.round(currentDetected.score * 100)}% match)</span>`;
         badgeEl.classList.remove('hidden');
       } else {
         badgeEl.className = 'detect-badge warning';
-        badgeEl.innerHTML = `<iconify-icon icon="ph:info" width="16" style="color: #d97706;"></iconify-icon> <span>Standard Preset Applied (${currentDetected.name})</span>`;
+        badgeEl.innerHTML = `<iconify-icon icon="ph:info" width="16" style="color: #fbbf24;"></iconify-icon> <span>Standard Preset Applied (${currentDetected.name})</span>`;
         badgeEl.classList.remove('hidden');
       }
     } else {
