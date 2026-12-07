@@ -285,6 +285,35 @@
           </div>
         </div>
 
+        <!-- Scoped Studio Error Dialog Box (max 6s with live countdown progress bar) -->
+        <div id="studio-error-dialog" class="studio-error-dialog hidden" role="alertdialog" aria-live="assertive" aria-labelledby="studio-error-title" aria-describedby="studio-error-message">
+          <div class="studio-error-card">
+            <div class="studio-error-head">
+              <div class="studio-error-title-wrap">
+                <div class="studio-error-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                </div>
+                <h3 id="studio-error-title" class="studio-error-title">Studio Notice</h3>
+              </div>
+              <button type="button" id="studio-error-close" class="studio-error-close" aria-label="Close notice">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+            <p id="studio-error-message" class="studio-error-message"></p>
+            <div class="studio-error-footer">
+              <span class="studio-error-timer">Closes automatically in <strong id="studio-error-seconds">6s</strong></span>
+              <button type="button" id="studio-error-dismiss" class="btn btn-secondary text-xs studio-error-btn">Dismiss</button>
+            </div>
+            <div class="studio-error-progress-track" aria-hidden="true">
+              <div id="studio-error-progress-bar" class="studio-error-progress-bar"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- Image Removal Panel -->
         <section id="panel-image" class="card">
           <div id="img-dropzone" class="dropzone">
@@ -304,13 +333,6 @@
               <span class="dropzone-chip">BATCH .ZIP</span>
             </div>
             <input id="img-input" type="file" accept="image/png, image/jpeg, image/webp" multiple class="hidden" />
-          </div>
-
-          <div id="img-batch-alert" class="batch-item-alert alert-error hidden mt-4">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            <span id="img-batch-alert-text"></span>
           </div>
 
           <div id="img-tuner-container" class="tuner-container hidden">
@@ -562,7 +584,7 @@
 
       <div class="ub-bento-grid">
         <article class="ub-bento-card span-7 cm-reveal">
-          <img src="./assets/genz-showcase-banner.jpg" alt="" class="ub-bento-bg-img" aria-hidden="true" loading="lazy" />
+          <img src="./assets/genz-showcase-banner.jpg" alt="" class="ub-bento-bg-img" aria-hidden="true" decoding="async" />
           <div class="ub-bento-inner">
             <div class="ub-bento-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -687,7 +709,7 @@
     <section id="faq" class="ub-faq-section">
       <div class="ub-faq-grid">
         <aside class="ub-faq-sticky cm-reveal">
-          <img src="./assets/genz-about-visual.jpg" alt="Clear glass lens representing ClearMark photo restoration" loading="lazy" decoding="async" />
+          <img src="./assets/genz-about-visual.jpg" alt="Clear glass lens representing ClearMark photo restoration" decoding="async" />
           <div class="ub-faq-sticky-body">
             <span class="ub-kicker">Questions &amp; Answers</span>
             <h2 class="ub-heading" style="font-size: 1.65rem;">Clear Answers. Zero Jargon.</h2>

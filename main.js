@@ -1024,17 +1024,102 @@ function dismissBootLoader() {
   });
 }
 
-function smoothScrollTo(element, offset = 75) {
+let activeSmoothScrollRaf = null;
+let smoothScrollCancelCleanup = null;
+
+function cmSmoothScrollToY(targetY, durationOverride = null) {
+  if (activeSmoothScrollRaf !== null) {
+    cancelAnimationFrame(activeSmoothScrollRaf);
+    activeSmoothScrollRaf = null;
+  }
+  if (smoothScrollCancelCleanup) {
+    smoothScrollCancelCleanup();
+    smoothScrollCancelCleanup = null;
+  }
+
+  const maxY = Math.max(
+    0,
+    (document.documentElement.scrollHeight || 0) - (window.innerHeight || document.documentElement.clientHeight || 0)
+  );
+  const clampedTarget = Math.max(0, Math.min(maxY, Number(targetY) || 0));
+  const startY = window.pageYOffset || document.documentElement.scrollTop || 0;
+  const delta = clampedTarget - startY;
+
+  if (Math.abs(delta) < 2) {
+    window.scrollTo(0, clampedTarget);
+    return;
+  }
+
+  // Smooth, unhurried glide duration (780ms to 1350ms depending on distance)
+  const duration = typeof durationOverride === 'number'
+    ? Math.max(250, durationOverride)
+    : Math.round(Math.min(1350, Math.max(780, 680 + Math.abs(delta) * 0.28)));
+
+  let cancelled = false;
+  const cancelOnUserInput = (ev) => {
+    if (ev && ev.type === 'keydown') {
+      const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+      if (!scrollKeys.includes(ev.key)) return;
+    }
+    cancelled = true;
+    if (activeSmoothScrollRaf !== null) {
+      cancelAnimationFrame(activeSmoothScrollRaf);
+      activeSmoothScrollRaf = null;
+    }
+    if (smoothScrollCancelCleanup) {
+      smoothScrollCancelCleanup();
+      smoothScrollCancelCleanup = null;
+    }
+  };
+
+  window.addEventListener('wheel', cancelOnUserInput, { passive: true });
+  window.addEventListener('touchstart', cancelOnUserInput, { passive: true });
+  window.addEventListener('keydown', cancelOnUserInput, { passive: true });
+  smoothScrollCancelCleanup = () => {
+    window.removeEventListener('wheel', cancelOnUserInput);
+    window.removeEventListener('touchstart', cancelOnUserInput);
+    window.removeEventListener('keydown', cancelOnUserInput);
+  };
+
+  const startTime = performance.now();
+  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  const step = (now) => {
+    if (cancelled) return;
+    const elapsed = now - startTime;
+    const t = Math.min(1, elapsed / duration);
+    const eased = easeInOutCubic(t);
+    window.scrollTo(0, Math.round(startY + delta * eased));
+    if (t < 1) {
+      activeSmoothScrollRaf = requestAnimationFrame(step);
+    } else {
+      activeSmoothScrollRaf = null;
+      if (smoothScrollCancelCleanup) {
+        smoothScrollCancelCleanup();
+        smoothScrollCancelCleanup = null;
+      }
+    }
+  };
+
+  activeSmoothScrollRaf = requestAnimationFrame(step);
+}
+window.cmSmoothScrollToY = cmSmoothScrollToY;
+
+function getStickyHeaderOffset(extra = 18) {
+  const hdr = document.querySelector('.ub-header');
+  const h = hdr ? hdr.getBoundingClientRect().height : 72;
+  return Math.round(h + extra);
+}
+
+function smoothScrollTo(element, offset = null) {
   if (!element) return;
   setTimeout(() => {
+    const useOffset = typeof offset === 'number' ? offset : getStickyHeaderOffset(18);
     const rect = element.getBoundingClientRect();
-    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-    const targetY = rect.top + scrollTop - offset;
-    window.scrollTo({
-      top: Math.max(0, targetY),
-      behavior: 'smooth'
-    });
-  }, 100);
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+    const targetY = rect.top + scrollTop - useOffset;
+    cmSmoothScrollToY(targetY);
+  }, 80);
 }
 
 function initScrollAndNavAnimations() {
@@ -1062,10 +1147,7 @@ function initScrollAndNavAnimations() {
   }
 
   backToTopBtn.addEventListener('click', () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    cmSmoothScrollToY(0);
   });
 
   // Auto-apply reveal classes to secondary page cards so every page animates smoothly
@@ -1228,7 +1310,6 @@ function initScrollAndNavAnimations() {
     const rawHref = (anchor.getAttribute('href') || '').trim();
     if (
       !rawHref ||
-      rawHref.startsWith('#') ||
       rawHref.startsWith('mailto:') ||
       rawHref.startsWith('tel:') ||
       rawHref.startsWith('javascript:') ||
@@ -1237,11 +1318,35 @@ function initScrollAndNavAnimations() {
     ) {
       return;
     }
-    if (/^https?:\/\//i.test(rawHref) && anchor.origin !== window.location.origin) {
-      return;
+
+    // Smooth unhurried section scrolling for in-page anchor links
+    const isHashOnly = rawHref.startsWith('#');
+    const isSamePageHash = !isHashOnly && anchor.pathname === window.location.pathname && Boolean(anchor.hash);
+    if (isHashOnly || isSamePageHash) {
+      const hash = isHashOnly ? rawHref : anchor.hash;
+      if (hash === '#') {
+        e.preventDefault();
+        cmSmoothScrollToY(0);
+        return;
+      }
+      const targetId = decodeURIComponent(hash.slice(1));
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (targetEl) {
+        e.preventDefault();
+        const rect = targetEl.getBoundingClientRect();
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+        const targetY = rect.top + scrollTop - getStickyHeaderOffset(18);
+        cmSmoothScrollToY(targetY);
+        if (window.history && typeof window.history.pushState === 'function') {
+          try {
+            window.history.pushState(null, '', hash);
+          } catch (err) {}
+        }
+        return;
+      }
     }
-    // Same-document hash-only change
-    if (anchor.pathname === window.location.pathname && anchor.hash) {
+
+    if (/^https?:\/\//i.test(rawHref) && anchor.origin !== window.location.origin) {
       return;
     }
     e.preventDefault();
@@ -1325,6 +1430,13 @@ function initImageRemover() {
   const batchItemsList = document.getElementById('batch-items-list');
   const btnBatchDownloadZip = document.getElementById('btn-batch-download-zip');
   const btnBatchReset = document.getElementById('btn-batch-reset');
+  const studioErrorDialog = document.getElementById('studio-error-dialog');
+  const studioErrorTitle = document.getElementById('studio-error-title');
+  const studioErrorMessage = document.getElementById('studio-error-message');
+  const studioErrorSeconds = document.getElementById('studio-error-seconds');
+  const studioErrorProgressBar = document.getElementById('studio-error-progress-bar');
+  const studioErrorCloseBtn = document.getElementById('studio-error-close');
+  const studioErrorDismissBtn = document.getElementById('studio-error-dismiss');
   const batchAlert = document.getElementById('img-batch-alert');
   const batchAlertText = document.getElementById('img-batch-alert-text');
 
@@ -1726,23 +1838,98 @@ function initImageRemover() {
     }
   });
 
-  // ── Batch Helper Functions & Controller ──
-  function showBatchValidationAlert(message) {
-    if (batchAlert && batchAlertText) {
-      batchAlertText.textContent = message;
-      batchAlert.classList.remove('hidden');
-      smoothScrollTo(batchAlert);
-    } else {
-      alert(message);
-    }
-  }
+  // ── Scoped Studio Popup Error Dialog (auto-closes in max 6 seconds with live progress bar) ──
+  const ERROR_DIALOG_MAX_MS = 6000;
+  let errorDialogTimeoutId = null;
+  let errorDialogRafId = null;
 
-  function clearBatchValidationAlert() {
+  function hideStudioErrorDialog() {
+    if (errorDialogTimeoutId !== null) {
+      clearTimeout(errorDialogTimeoutId);
+      errorDialogTimeoutId = null;
+    }
+    if (errorDialogRafId !== null) {
+      cancelAnimationFrame(errorDialogRafId);
+      errorDialogRafId = null;
+    }
+    if (studioErrorDialog) {
+      studioErrorDialog.classList.add('hidden');
+    }
+    if (studioErrorProgressBar) {
+      studioErrorProgressBar.style.width = '100%';
+    }
     if (batchAlert) {
       batchAlert.classList.add('hidden');
       if (batchAlertText) batchAlertText.textContent = '';
     }
   }
+
+  function showStudioErrorDialog(message, title = 'Couldn\u2019t Process File') {
+    hideStudioErrorDialog();
+    if (studioErrorDialog && studioErrorMessage) {
+      if (studioErrorTitle) studioErrorTitle.textContent = title;
+      studioErrorMessage.textContent = message;
+      if (studioErrorSeconds) studioErrorSeconds.textContent = '6s';
+      if (studioErrorProgressBar) studioErrorProgressBar.style.width = '100%';
+      studioErrorDialog.classList.remove('hidden');
+
+      const studioShell = document.getElementById('studio-dock');
+      if (studioShell) {
+        const rect = studioShell.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+        if (rect.top < 0 || rect.top > vh * 0.75) {
+          smoothScrollTo(studioShell);
+        }
+      }
+
+      const startTime = performance.now();
+      const tickProgress = (now) => {
+        if (!studioErrorDialog || studioErrorDialog.classList.contains('hidden')) return;
+        const elapsed = now - startTime;
+        const remainingMs = Math.max(0, ERROR_DIALOG_MAX_MS - elapsed);
+        const pct = Math.max(0, Math.min(100, (remainingMs / ERROR_DIALOG_MAX_MS) * 100));
+        if (studioErrorProgressBar) {
+          studioErrorProgressBar.style.width = `${pct.toFixed(2)}%`;
+        }
+        if (studioErrorSeconds) {
+          studioErrorSeconds.textContent = `${Math.max(0, Math.ceil(remainingMs / 1000))}s`;
+        }
+        if (remainingMs > 0) {
+          errorDialogRafId = requestAnimationFrame(tickProgress);
+        } else {
+          hideStudioErrorDialog();
+        }
+      };
+
+      errorDialogRafId = requestAnimationFrame(tickProgress);
+      errorDialogTimeoutId = setTimeout(hideStudioErrorDialog, ERROR_DIALOG_MAX_MS);
+    } else if (batchAlert && batchAlertText) {
+      batchAlertText.textContent = message;
+      batchAlert.classList.remove('hidden');
+    }
+  }
+
+  studioErrorCloseBtn?.addEventListener('click', hideStudioErrorDialog);
+  studioErrorDismissBtn?.addEventListener('click', hideStudioErrorDialog);
+  studioErrorDialog?.addEventListener('click', (e) => {
+    if (e.target === studioErrorDialog) hideStudioErrorDialog();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && studioErrorDialog && !studioErrorDialog.classList.contains('hidden')) {
+      hideStudioErrorDialog();
+    }
+  });
+
+  function showBatchValidationAlert(message, title = 'Notice') {
+    showStudioErrorDialog(message, title);
+  }
+
+  function clearBatchValidationAlert() {
+    hideStudioErrorDialog();
+  }
+
+  window.showStudioErrorDialog = showStudioErrorDialog;
+  window.hideStudioErrorDialog = hideStudioErrorDialog;
 
   const batchController = {
     isProcessing: false,
@@ -2054,7 +2241,7 @@ function initImageRemover() {
           btnTuner.innerHTML = `${SVG_ICONS.sliders} <span>Open in Studio</span>`;
           btnTuner.onclick = () => {
             if (this.isProcessing) {
-              alert('Please wait until batch processing finishes before opening the studio.');
+              showBatchValidationAlert('Please wait until the current batch finishes cleaning before opening an image.', 'Studio Busy');
               return;
             }
             this.openInTuner(item);
