@@ -27,6 +27,13 @@ function handleExportAd() {
 window.handleExportAd = handleExportAd;
 
 // ── 1. Engine Core (alphaMap, blendModes, geometry, tuner) ──
+const ALPHA_THRESHOLD = 0.002;
+const MAX_ALPHA = 0.99;
+const LOGO_VALUE = 255;
+
+// Cache normalized alpha & gradient templates per source image element
+const alphaTemplateCache = new WeakMap();
+
 function calculateAlphaMap(bgCaptureImageData) {
   const { width, height, data } = bgCaptureImageData;
   const alphaMap = new Float32Array(width * height);
@@ -37,9 +44,54 @@ function calculateAlphaMap(bgCaptureImageData) {
   return alphaMap;
 }
 
-const ALPHA_THRESHOLD = 0.002;
-const MAX_ALPHA = 0.99;
-const LOGO_VALUE = 255;
+function selectTemplateImage(bgSource, size) {
+  if (bgSource && typeof bgSource.getTemplateForSize === 'function') {
+    return bgSource.getTemplateForSize(size);
+  }
+  if (bgSource && bgSource.bg48 && bgSource.bg96) {
+    return size <= 48 ? bgSource.bg48 : bgSource.bg96;
+  }
+  return bgSource;
+}
+
+function getAlphaTemplateData(bgSource, size) {
+  const bgImg = selectTemplateImage(bgSource, size);
+  let sizeCache = alphaTemplateCache.get(bgImg);
+  if (!sizeCache) {
+    sizeCache = new Map();
+    alphaTemplateCache.set(bgImg, sizeCache);
+  }
+  if (sizeCache.has(size)) {
+    return sizeCache.get(size);
+  }
+
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const cx = c.getContext('2d', { willReadFrequently: true });
+  cx.imageSmoothingEnabled = true;
+  cx.imageSmoothingQuality = 'high';
+  cx.drawImage(bgImg, 0, 0, size, size);
+  const imgData = cx.getImageData(0, 0, size, size);
+  c.width = 0;
+  c.height = 0;
+
+  const alphas = calculateAlphaMap(imgData);
+
+  const gradMag = new Float32Array(size * size);
+  for (let r = 1; r < size - 1; r++) {
+    for (let col = 1; col < size - 1; col++) {
+      const idx = r * size + col;
+      const gx = alphas[idx + 1] - alphas[idx - 1];
+      const gy = alphas[(r + 1) * size + col] - alphas[(r - 1) * size + col];
+      gradMag[idx] = Math.sqrt(gx * gx + gy * gy);
+    }
+  }
+
+  const template = { raw: imgData.data, alphas, gradMag, size };
+  sizeCache.set(size, template);
+  return template;
+}
 
 function removeWatermark(imageData, alphaMap, position, options = {}) {
   const { x, y, width, height } = position;
@@ -47,8 +99,13 @@ function removeWatermark(imageData, alphaMap, position, options = {}) {
     ? options.alphaGain
     : 1;
 
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
+  const startRow = Math.max(0, -y);
+  const endRow = Math.min(height, imageData.height - y);
+  const startCol = Math.max(0, -x);
+  const endCol = Math.min(width, imageData.width - x);
+
+  for (let row = startRow; row < endRow; row++) {
+    for (let col = startCol; col < endCol; col++) {
       const imgIdx = ((y + row) * imageData.width + (x + col)) * 4;
       const alphaIdx = row * width + col;
 
@@ -97,39 +154,34 @@ function resolveBox(base, width, height, opts = {}) {
   return { size, x, y, width: size, height: size };
 }
 
-function buildAlpha(bgImg, roi, wm, gain) {
+function buildAlpha(bgSource, roi, wm, gain) {
   const count = roi.width * roi.height;
   const alphaMap = new Float32Array(count);
+  if (!(gain > 0)) return alphaMap;
+
   const offX = wm.x - roi.x;
   const offY = wm.y - roi.y;
-
-  const c = document.createElement('canvas');
-  c.width = wm.size; c.height = wm.size;
-  const cx = c.getContext('2d', { willReadFrequently: true });
-  cx.imageSmoothingEnabled = true;
-  cx.imageSmoothingQuality = 'high';
-  cx.drawImage(bgImg, 0, 0, wm.size, wm.size);
-  const data = cx.getImageData(0, 0, wm.size, wm.size).data;
+  const { alphas } = getAlphaTemplateData(bgSource, wm.size);
 
   for (let row = 0; row < wm.size; row++) {
     for (let col = 0; col < wm.size; col++) {
       const ri = (offY + row) * roi.width + (offX + col);
       if (ri < 0 || ri >= count) continue;
-      const o = (row * wm.size + col) * 4;
-      const a = (Math.max(data[o], data[o + 1], data[o + 2]) / 255) * gain;
-      alphaMap[ri] = a > 0 ? Math.min(a, 0.99) : 0;
+      const a = alphas[row * wm.size + col] * gain;
+      alphaMap[ri] = a > 0 ? Math.min(a, MAX_ALPHA) : 0;
     }
   }
   return alphaMap;
 }
 
-function cleanFrame(bgImg, imageData, width, height, base, opts = {}) {
+function cleanFrame(bgSource, imageData, width, height, base, opts = {}) {
   const wm = resolveBox(base, width, height, opts);
   const roi = getRoi(width, height, wm);
-  const alpha = buildAlpha(bgImg, roi, wm, opts.gain ?? 1);
-  removeWatermark(imageData, alpha, {
-    x: roi.x, y: roi.y, width: roi.width, height: roi.height,
-  });
+  const gain = opts.gain ?? 1;
+  if (gain > 0) {
+    const { alphas } = getAlphaTemplateData(bgSource, wm.size);
+    removeWatermark(imageData, alphas, wm, { alphaGain: gain });
+  }
   return { wm, roi };
 }
 
@@ -142,7 +194,6 @@ class WatermarkEngine {
   constructor(bg48, bg96) {
     this.bg48 = bg48;
     this.bg96 = bg96;
-    this.alphaMaps = {};
   }
 
   static async create() {
@@ -169,83 +220,8 @@ class WatermarkEngine {
     return getWatermarkInfo(width, height);
   }
 
-  async getAlphaMap(size) {
-    if (this.alphaMaps[size]) return this.alphaMaps[size];
-
-    const canvas = document.createElement('canvas');
-    canvas.width = size; canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(size <= 48 ? this.bg48 : this.bg96, 0, 0, size, size);
-
-    const map = calculateAlphaMap(ctx.getImageData(0, 0, size, size));
-    this.alphaMaps[size] = map;
-    return map;
-  }
-
-  buildScaledAlphaMap(size) {
-    if (this.alphaMaps[size]) return this.alphaMaps[size];
-
-    const canvas = document.createElement('canvas');
-    canvas.width = size; canvas.height = size;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.clearRect(0, 0, size, size);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(this.bg96, 0, 0, size, size);
-
-    const map = calculateAlphaMap(ctx.getImageData(0, 0, size, size));
-    this.alphaMaps[size] = map;
-    return map;
-  }
-
-  async process(imageFile) {
-    const objectUrl = URL.createObjectURL(imageFile);
-    const img = await new Promise((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = reject;
-      i.src = objectUrl;
-    });
-
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width;
-    canvas.height = img.height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const config = this.getWatermarkInfo(canvas.width, canvas.height);
-
-    const alphaMap = await this.getAlphaMap(config.size);
-    removeWatermark(imageData, alphaMap, config);
-
-    ctx.putImageData(imageData, 0, 0);
-
-    return {
-      blob: await new Promise(r => canvas.toBlob(r, 'image/png')),
-      originalSrc: objectUrl,
-      width: img.width,
-      height: img.height
-    };
-  }
-
-  async prepareForSize(width, height) {
-    const config = this.getWatermarkInfo(width, height);
-    const alphaMap = await this.getAlphaMap(config.size);
-    return { config, alphaMap };
-  }
-
-  removeFromImageData(imageData, prepared) {
-    const { config, alphaMap } = prepared || this._sync(imageData.width, imageData.height);
-    removeWatermark(imageData, alphaMap, config);
-    return imageData;
-  }
-
-  _sync(width, height) {
-    const config = this.getWatermarkInfo(width, height);
-    return { config, alphaMap: this.alphaMaps[config.size] };
+  getTemplateForSize(size) {
+    return size <= 48 && this.bg48 ? this.bg48 : this.bg96;
   }
 }
 
@@ -815,49 +791,13 @@ function getAdaptiveVideoPreset(presetKey, width = 720, height = 720) {
 
 // ── Advanced Watermark Auto-Detection System (Fused Multi-Scale, Gradient & Dual-Polarity) ──
 
-const alphaTemplateCache = new Map();
-
-function getAlphaTemplateData(bgImg, size) {
-  if (alphaTemplateCache.has(size)) {
-    return alphaTemplateCache.get(size);
-  }
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const cx = c.getContext('2d', { willReadFrequently: true });
-  cx.imageSmoothingEnabled = true;
-  cx.imageSmoothingQuality = 'high';
-  cx.drawImage(bgImg, 0, 0, size, size);
-  const raw = cx.getImageData(0, 0, size, size).data;
-
-  const alphas = new Float32Array(size * size);
-  for (let i = 0; i < alphas.length; i++) {
-    const o = i * 4;
-    alphas[i] = Math.max(raw[o], raw[o + 1], raw[o + 2]) / 255.0;
-  }
-
-  const gradMag = new Float32Array(size * size);
-  for (let r = 1; r < size - 1; r++) {
-    for (let col = 1; col < size - 1; col++) {
-      const idx = r * size + col;
-      const gx = alphas[idx + 1] - alphas[idx - 1];
-      const gy = alphas[(r + 1) * size + col] - alphas[(r - 1) * size + col];
-      gradMag[idx] = Math.sqrt(gx * gx + gy * gy);
-    }
-  }
-
-  const template = { raw, alphas, gradMag, size };
-  alphaTemplateCache.set(size, template);
-  return template;
-}
-
-function evaluateCandidateMatch(imageData, width, height, bgImg, box) {
+function evaluateCandidateMatch(imageData, width, height, bgSource, box) {
   const { x, y, size } = box;
   if (x < 0 || y < 0 || x + size > width || y + size > height || size <= 0) {
     return { score: -1, variance: 0 };
   }
 
-  const template = getAlphaTemplateData(bgImg, size);
+  const template = getAlphaTemplateData(bgSource, size);
   const { alphas, gradMag } = template;
 
   let sumL = 0, sumA = 0;
@@ -979,7 +919,7 @@ function evaluateCandidateMatch(imageData, width, height, bgImg, box) {
   return { score: Math.max(0, fusedScore), variance: varL };
 }
 
-function detectWatermarkCandidate(imageData, width, height, bgImg) {
+function createImageDetectionContext(width, height) {
   const minDim = Math.min(width, height);
   const baseRatio = minDim / 1536;
   const base = getWatermarkInfo(width, height);
@@ -1036,81 +976,65 @@ function detectWatermarkCandidate(imageData, width, height, bgImg) {
     }
   ];
 
-  // Multi-Scale search pyramid: 0.55x to 1.70x
-  const scalePyramid = [0.55, 0.70, 0.85, 1.00, 1.15, 1.30, 1.50, 1.70];
-
-  let bestMatch = null;
-  let bestScore = -1;
-
+  // Multi-Scale search pyramid: 0.35x to 1.70x
+  const scalePyramid = [0.35, 0.45, 0.55, 0.70, 0.85, 1.00, 1.15, 1.30, 1.50, 1.70];
+  const coarseCandidates = [];
   for (const layout of layoutFamilies) {
     for (const scale of scalePyramid) {
       const s = Math.max(16, Math.min(Math.round(layout.baseSize * scale), Math.min(width, height) - 8));
       const pos = layout.calcPos(s);
-      const { score } = evaluateCandidateMatch(imageData, width, height, bgImg, { x: pos.x, y: pos.y, size: s });
-      const weightedScore = score * (layout.prior || 1.0);
-
-      if (weightedScore > bestScore) {
-        bestScore = weightedScore;
-        bestMatch = {
-          layout,
-          size: s,
-          scale,
-          x: pos.x,
-          y: pos.y,
-          score: weightedScore
-        };
-      }
+      coarseCandidates.push({ layout, scale, box: { x: pos.x, y: pos.y, size: s } });
     }
   }
 
-  // Refinement: Joint 2D Position (±16px) and Scale fine-tuning (±10%)
-  if (bestMatch && bestMatch.score > 0.05) {
-    let refinedX = bestMatch.x;
-    let refinedY = bestMatch.y;
-    let refinedSize = bestMatch.size;
-    let refinedScore = bestMatch.score;
+  return { base, baseRatio, coarseCandidates };
+}
 
-    const fineSizes = [
-      Math.max(16, Math.round(bestMatch.size * 0.90)),
-      Math.max(16, Math.round(bestMatch.size * 0.95)),
-      bestMatch.size,
-      Math.min(Math.min(width, height) - 8, Math.round(bestMatch.size * 1.05)),
-      Math.min(Math.min(width, height) - 8, Math.round(bestMatch.size * 1.10))
-    ];
-    const uniqueSizes = [...new Set(fineSizes)];
+function createFineDetectionCandidates(bestMatch, width, height) {
+  const maxDim = Math.min(width, height) - 8;
+  const fineSizes = [
+    Math.max(16, Math.round(bestMatch.size * 0.90)),
+    Math.max(16, Math.round(bestMatch.size * 0.95)),
+    bestMatch.size,
+    Math.min(maxDim, Math.round(bestMatch.size * 1.05)),
+    Math.min(maxDim, Math.round(bestMatch.size * 1.10))
+  ];
+  const uniqueSizes = [...new Set(fineSizes)];
+  const candidates = [];
 
-    for (const testSize of uniqueSizes) {
-      for (let dy = -16; dy <= 16; dy += 4) {
-        for (let dx = -16; dx <= 16; dx += 4) {
-          const testX = Math.max(0, Math.min(width - testSize, bestMatch.x + dx));
-          const testY = Math.max(0, Math.min(height - testSize, bestMatch.y + dy));
-          const { score } = evaluateCandidateMatch(imageData, width, height, bgImg, { x: testX, y: testY, size: testSize });
-          const weightedScore = score * (bestMatch.layout.prior || 1.0);
-
-          if (weightedScore > refinedScore) {
-            refinedScore = weightedScore;
-            refinedX = testX;
-            refinedY = testY;
-            refinedSize = testSize;
-          }
-        }
+  const fineOffsets = [-12, -8, -4, -2, 0, 2, 4, 8, 12];
+  for (const testSize of uniqueSizes) {
+    for (const dy of fineOffsets) {
+      for (const dx of fineOffsets) {
+        const testX = Math.max(0, Math.min(width - testSize, bestMatch.x + dx));
+        const testY = Math.max(0, Math.min(height - testSize, bestMatch.y + dy));
+        candidates.push({ x: testX, y: testY, size: testSize });
       }
     }
-
-    const calculatedScale = Math.round((refinedSize / base.size) * 100) / 100;
-
-    return {
-      matchFound: refinedScore >= 0.10,
-      score: Math.min(1.0, refinedScore),
-      presetKey: bestMatch.layout.presetKey,
-      name: `${bestMatch.layout.name} (${refinedSize}px)`,
-      offsetX: refinedX - base.x,
-      offsetY: refinedY - base.y,
-      sizeScale: Math.max(0.5, Math.min(2.5, calculatedScale)),
-      gain: bestMatch.layout.gain || 0.6,
-    };
   }
+  return candidates;
+}
 
+function buildImageDetectionResult(bestMatch, refinedX, refinedY, refinedSize, refinedScore, base, width, height) {
+  // Preserve refinedSize faithfully without artificial [0.5, 2.5] clamping or 2-decimal drift
+  const minScale = Math.min(0.5, 8 / base.size);
+  const maxScale = Math.max(2.5, Math.min(width, height) / base.size);
+  const rawScale = refinedSize / base.size;
+  const calculatedScale = Math.max(minScale, Math.min(maxScale, Number(rawScale.toFixed(4))));
+
+  return {
+    matchFound: refinedScore >= 0.10,
+    score: Math.min(1.0, refinedScore),
+    presetKey: bestMatch.layout.presetKey,
+    name: `${bestMatch.layout.name} (${refinedSize}px)`,
+    offsetX: refinedX - base.x,
+    offsetY: refinedY - base.y,
+    sizeScale: calculatedScale,
+    gain: bestMatch.layout.gain || 0.6,
+  };
+}
+
+function buildFallbackDetectionResult(baseRatio, bestScore) {
   const fallbackOffset = Math.round(-128 * baseRatio);
   return {
     matchFound: false,
@@ -1122,6 +1046,122 @@ function detectWatermarkCandidate(imageData, width, height, bgImg) {
     sizeScale: 1.0,
     gain: 0.6,
   };
+}
+
+function detectWatermarkCandidate(imageData, width, height, bgSource) {
+  const ctx = createImageDetectionContext(width, height);
+  let bestMatch = null;
+  let bestScore = -1;
+
+  for (const candidate of ctx.coarseCandidates) {
+    const { score } = evaluateCandidateMatch(imageData, width, height, bgSource, candidate.box);
+    const weightedScore = score * (candidate.layout.prior || 1.0);
+
+    if (weightedScore > bestScore) {
+      bestScore = weightedScore;
+      bestMatch = {
+        layout: candidate.layout,
+        size: candidate.box.size,
+        scale: candidate.scale,
+        x: candidate.box.x,
+        y: candidate.box.y,
+        score: weightedScore
+      };
+    }
+  }
+
+  // Refinement: Joint 2D Position (±16px) and Scale fine-tuning (±10%)
+  if (bestMatch && bestMatch.score > 0.05) {
+    let refinedX = bestMatch.x;
+    let refinedY = bestMatch.y;
+    let refinedSize = bestMatch.size;
+    let refinedScore = bestMatch.score;
+    const prior = bestMatch.layout.prior || 1.0;
+
+    for (const box of createFineDetectionCandidates(bestMatch, width, height)) {
+      const { score } = evaluateCandidateMatch(imageData, width, height, bgSource, box);
+      const weightedScore = score * prior;
+
+      if (weightedScore > refinedScore) {
+        refinedScore = weightedScore;
+        refinedX = box.x;
+        refinedY = box.y;
+        refinedSize = box.size;
+      }
+    }
+
+    return buildImageDetectionResult(bestMatch, refinedX, refinedY, refinedSize, refinedScore, ctx.base, width, height);
+  }
+
+  return buildFallbackDetectionResult(ctx.baseRatio, bestScore);
+}
+
+const yieldToMainThread = () => new Promise(resolve => setTimeout(resolve, 0));
+
+async function detectWatermarkCandidateAsync(imageData, width, height, bgSource, options = {}) {
+  const shouldAbort = typeof options.shouldAbort === 'function' ? options.shouldAbort : () => false;
+  const sliceMs = Number.isFinite(options.sliceMs) && options.sliceMs > 0 ? options.sliceMs : 12;
+
+  const ctx = createImageDetectionContext(width, height);
+  let sliceStart = performance.now();
+  let bestMatch = null;
+  let bestScore = -1;
+
+  for (const candidate of ctx.coarseCandidates) {
+    if (shouldAbort()) return null;
+    const { score } = evaluateCandidateMatch(imageData, width, height, bgSource, candidate.box);
+    const weightedScore = score * (candidate.layout.prior || 1.0);
+
+    if (weightedScore > bestScore) {
+      bestScore = weightedScore;
+      bestMatch = {
+        layout: candidate.layout,
+        size: candidate.box.size,
+        scale: candidate.scale,
+        x: candidate.box.x,
+        y: candidate.box.y,
+        score: weightedScore
+      };
+    }
+
+    if (performance.now() - sliceStart >= sliceMs) {
+      await yieldToMainThread();
+      if (shouldAbort()) return null;
+      sliceStart = performance.now();
+    }
+  }
+
+  // Refinement: Joint 2D Position (±16px) and Scale fine-tuning (±10%)
+  if (bestMatch && bestMatch.score > 0.05) {
+    let refinedX = bestMatch.x;
+    let refinedY = bestMatch.y;
+    let refinedSize = bestMatch.size;
+    let refinedScore = bestMatch.score;
+    const prior = bestMatch.layout.prior || 1.0;
+
+    for (const box of createFineDetectionCandidates(bestMatch, width, height)) {
+      if (shouldAbort()) return null;
+      const { score } = evaluateCandidateMatch(imageData, width, height, bgSource, box);
+      const weightedScore = score * prior;
+
+      if (weightedScore > refinedScore) {
+        refinedScore = weightedScore;
+        refinedX = box.x;
+        refinedY = box.y;
+        refinedSize = box.size;
+      }
+
+      if (performance.now() - sliceStart >= sliceMs) {
+        await yieldToMainThread();
+        if (shouldAbort()) return null;
+        sliceStart = performance.now();
+      }
+    }
+
+    return buildImageDetectionResult(bestMatch, refinedX, refinedY, refinedSize, refinedScore, ctx.base, width, height);
+  }
+
+  return buildFallbackDetectionResult(ctx.baseRatio, bestScore);
 }
 
 function detectVideoWatermarkCandidate(imageData, width, height, bgImg) {
@@ -1427,6 +1467,34 @@ function initImageRemover() {
   let currentOriginalBitmap = null;
   let currentDetected = null;
   let isProcessing = false;
+  let isExporting = false;
+  let tunerRoiCanvas = null;
+  const activeSingleObjectUrls = new Set();
+
+  function revokeSingleObjectUrls() {
+    activeSingleObjectUrls.forEach(url => {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    });
+    activeSingleObjectUrls.clear();
+  }
+
+  function releaseSinglePreviewMemory() {
+    revokeSingleObjectUrls();
+    if (currentOriginalBitmap && typeof currentOriginalBitmap.close === 'function') {
+      try { currentOriginalBitmap.close(); } catch (e) {}
+    }
+    currentOriginalBitmap = null;
+    if (currentPreviewFrame) {
+      currentPreviewFrame.imageData = null;
+      currentPreviewFrame = null;
+    }
+    if (tunerRoiCanvas) {
+      tunerRoiCanvas.width = 0;
+      tunerRoiCanvas.height = 0;
+    }
+  }
+
+  window.addEventListener('pagehide', releaseSinglePreviewMemory);
 
   const currentSettings = { gain: 0.6, offsetX: -128, offsetY: -128, sizeScale: 1 };
 
@@ -1521,7 +1589,12 @@ function initImageRemover() {
       sliderOffsetY.value = currentSettings.offsetY;
     }
     if (sliderGain) sliderGain.value = currentSettings.gain;
-    if (sliderScale) sliderScale.value = currentSettings.sizeScale;
+    if (sliderScale) {
+      sliderScale.min = String(Math.min(0.5, Math.floor(currentSettings.sizeScale * 20) / 20));
+      sliderScale.max = String(Math.max(2.0, Math.ceil(currentSettings.sizeScale * 20) / 20));
+      sliderScale.step = '0.01';
+      sliderScale.value = String(currentSettings.sizeScale);
+    }
 
     const activeKey = (currentDetected && currentDetected.presetKey) || 'new';
     document.querySelectorAll('#panel-image .btn-preset').forEach(b => {
@@ -1967,9 +2040,15 @@ function initImageRemover() {
           item.width = width;
           item.height = height;
 
-          // Independent auto-detection for this image
-          const detected = detectWatermarkCandidate(imageData, width, height, watermarkEngine.bg96);
-          if (!this.isBatchActive(batchId)) return;
+          // Independent async auto-detection for this image (yielding to keep UI responsive)
+          const detected = await detectWatermarkCandidateAsync(
+            imageData,
+            width,
+            height,
+            watermarkEngine,
+            { shouldAbort: () => !this.isBatchActive(batchId) }
+          );
+          if (!this.isBatchActive(batchId) || !detected) return;
           item.detection = detected;
 
           // Watermark Detection Confidence Policy:
@@ -1986,7 +2065,7 @@ function initImageRemover() {
             const base = watermarkEngine.getWatermarkInfo(width, height);
             copy = new ImageData(new Uint8ClampedArray(imageData.data), width, height);
 
-            cleanFrame(watermarkEngine.bg96, copy, width, height, base, detected);
+            cleanFrame(watermarkEngine, copy, width, height, base, detected);
 
             // Export cleaned frame to PNG Blob
             canvas = document.createElement('canvas');
@@ -2189,6 +2268,11 @@ function initImageRemover() {
   window.grabImageFrame = grabImageFrame;
   window.handleImageFile = handleImageFile;
   window.isAcceptedImageFormat = isAcceptedImageFormat;
+  window.detectWatermarkCandidate = detectWatermarkCandidate;
+  window.detectWatermarkCandidateAsync = detectWatermarkCandidateAsync;
+  window.cleanFrame = cleanFrame;
+  window.removeWatermark = removeWatermark;
+  window.getWatermarkInfo = getWatermarkInfo;
 
   const ACCEPTED_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
 
@@ -2224,6 +2308,8 @@ function initImageRemover() {
     }
 
     // 2 to 5 images: Initialize Batch mode
+    releaseSinglePreviewMemory();
+    currentFile = null;
     batchController.initBatch(rawFiles);
   }
 
@@ -2319,24 +2405,61 @@ function initImageRemover() {
     });
   }
 
+  function copyImageDataRegion(imageData, roi) {
+    const out = new Uint8ClampedArray(roi.width * roi.height * 4);
+    const src = imageData.data;
+    const srcStride = imageData.width * 4;
+    const dstStride = roi.width * 4;
+    const srcOffsetX = roi.x * 4;
+    for (let row = 0; row < roi.height; row++) {
+      const srcStart = (roi.y + row) * srcStride + srcOffsetX;
+      out.set(src.subarray(srcStart, srcStart + dstStride), row * dstStride);
+    }
+    return new ImageData(out, roi.width, roi.height);
+  }
+
   function renderTuner() {
     if (!currentPreviewFrame || !mainCanvas || !watermarkEngine) return;
     const { width, height, imageData } = currentPreviewFrame;
 
-    const offscreen = document.createElement('canvas');
-    offscreen.width = width;
-    offscreen.height = height;
+    const wm = resolveBox(currentBase, width, height, currentSettings);
+    const roi = getRoi(width, height, wm);
+    const gain = currentSettings.gain ?? 1;
 
-    const copy = new ImageData(new Uint8ClampedArray(imageData.data), width, height);
-    const { wm, roi } = cleanFrame(watermarkEngine.bg96, copy, width, height, currentBase, currentSettings);
-    offscreen.getContext('2d').putImageData(copy, 0, 0);
+    // Clean only the ROI pixels instead of cloning the full-resolution image on every slider tick
+    const roiCopy = copyImageDataRegion(imageData, roi);
+    if (gain > 0) {
+      const { alphas } = getAlphaTemplateData(watermarkEngine, wm.size);
+      removeWatermark(
+        roiCopy,
+        alphas,
+        { x: wm.x - roi.x, y: wm.y - roi.y, width: wm.width, height: wm.height },
+        { alphaGain: gain }
+      );
+    }
+
+    if (!tunerRoiCanvas) {
+      tunerRoiCanvas = document.createElement('canvas');
+    }
+    tunerRoiCanvas.width = roi.width;
+    tunerRoiCanvas.height = roi.height;
+    tunerRoiCanvas.getContext('2d').putImageData(roiCopy, 0, 0);
 
     const maxW = 360;
     const scale = Math.min(1, maxW / width);
     mainCanvas.width = Math.round(width * scale);
     mainCanvas.height = Math.round(height * scale);
     const mctx = mainCanvas.getContext('2d');
-    mctx.drawImage(offscreen, 0, 0, mainCanvas.width, mainCanvas.height);
+    if (currentOriginalBitmap) {
+      mctx.drawImage(currentOriginalBitmap, 0, 0, mainCanvas.width, mainCanvas.height);
+    } else {
+      mctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+    }
+    mctx.drawImage(
+      tunerRoiCanvas,
+      0, 0, roi.width, roi.height,
+      roi.x * scale, roi.y * scale, roi.width * scale, roi.height * scale
+    );
     mctx.strokeStyle = '#c8ff2e';
     mctx.lineWidth = 2;
     mctx.strokeRect(wm.x * scale, wm.y * scale, wm.width * scale, wm.height * scale);
@@ -2358,7 +2481,7 @@ function initImageRemover() {
       zctx.imageSmoothingEnabled = false;
       zctx.clearRect(0, 0, zoomCleanedCanvas.width, zoomCleanedCanvas.height);
 
-      zctx.drawImage(offscreen, roi.x, roi.y, roi.width, roi.height, 0, 0, zoomCleanedCanvas.width, zoomCleanedCanvas.height);
+      zctx.drawImage(tunerRoiCanvas, 0, 0, roi.width, roi.height, 0, 0, zoomCleanedCanvas.width, zoomCleanedCanvas.height);
 
       const sx = zoomCleanedCanvas.width / roi.width;
       const sy = zoomCleanedCanvas.height / roi.height;
@@ -2369,9 +2492,14 @@ function initImageRemover() {
   }
 
   async function handleImageFile(file) {
-    if (!file.type.startsWith('image/')) return;
-    if (isProcessing) return;
+    if (!file || isProcessing) return;
+    if (file.type && !file.type.startsWith('image/')) {
+      showBatchValidationAlert('Unsupported file format. Please select a valid PNG, JPG, or WebP image.');
+      return;
+    }
 
+    clearBatchValidationAlert();
+    releaseSinglePreviewMemory();
     setDropzoneLoading(true, 'Processing & Detecting Watermark...');
     currentFile = file;
 
@@ -2385,43 +2513,62 @@ function initImageRemover() {
 
       currentPreviewFrame = await grabImageFrame(file);
       currentBase = watermarkEngine.getWatermarkInfo(currentPreviewFrame.width, currentPreviewFrame.height);
-      if (currentOriginalBitmap) currentOriginalBitmap.close();
       currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
 
-      // Run Auto-Detection
-      currentDetected = detectWatermarkCandidate(currentPreviewFrame.imageData, currentPreviewFrame.width, currentPreviewFrame.height, watermarkEngine.bg96);
+      // Run non-blocking Auto-Detection
+      currentDetected = await detectWatermarkCandidateAsync(
+        currentPreviewFrame.imageData,
+        currentPreviewFrame.width,
+        currentPreviewFrame.height,
+        watermarkEngine
+      );
 
       tunerContainer.classList.remove('hidden');
       applyAutoSettings();
       smoothScrollTo(tunerContainer);
     } catch (err) {
-      console.error(err);
+      console.error('Image processing failed:', err);
+      releaseSinglePreviewMemory();
+      currentFile = null;
+      showBatchValidationAlert('Failed to process image: ' + (err && err.message ? err.message : 'Could not decode or analyze this image file.'));
     } finally {
       setDropzoneLoading(false);
     }
   }
 
   btnExport?.addEventListener('click', async () => {
-    if (!currentFile || !watermarkEngine || !currentPreviewFrame) return;
+    if (!currentFile || !watermarkEngine || !currentPreviewFrame || isExporting) return;
+    isExporting = true;
 
     handleExportAd();
 
     tunerContainer.classList.add('hidden');
     resultsArea.classList.add('hidden');
 
+    let canvas = null;
     try {
+      revokeSingleObjectUrls();
+
       const { width, height, imageData } = currentPreviewFrame;
       const copy = new ImageData(new Uint8ClampedArray(imageData.data), width, height);
-      cleanFrame(watermarkEngine.bg96, copy, width, height, currentBase, currentSettings);
+      cleanFrame(watermarkEngine, copy, width, height, currentBase, currentSettings);
 
-      const canvas = document.createElement('canvas');
+      canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       canvas.getContext('2d').putImageData(copy, 0, 0);
 
       const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      if (!blob) {
+        throw new Error('Canvas PNG Blob creation failed.');
+      }
+
       const originalUrl = URL.createObjectURL(currentFile);
       const url = URL.createObjectURL(blob);
+      activeSingleObjectUrls.add(originalUrl);
+      activeSingleObjectUrls.add(url);
+
+      const downloadName = generateUniqueCleanName(currentFile.name, new Set());
 
       resultsArea.classList.remove('hidden');
       resultsArea.innerHTML = `
@@ -2442,7 +2589,7 @@ function initImageRemover() {
             </div>
           </div>
           <div class="mt-4 text-center">
-            <a href="${url}" download="clean_${currentFile.name}" class="btn btn-primary" onclick="handleDownloadAd()">
+            <a href="${url}" class="btn btn-primary btn-download-single" onclick="handleDownloadAd()">
               <iconify-icon icon="ph:download-simple-bold" width="16"></iconify-icon>
               Download Cleaned PNG
             </a>
@@ -2450,10 +2597,20 @@ function initImageRemover() {
           ${getPromoCardHtml('image')}
         </div>
       `;
+      const dlLink = resultsArea.querySelector('.btn-download-single');
+      if (dlLink) dlLink.download = downloadName;
+
       smoothScrollTo(resultsArea);
     } catch (err) {
       console.error(err);
-      alert('Error exporting image: ' + err.message);
+      showBatchValidationAlert('Error exporting image: ' + (err && err.message ? err.message : 'Export failed.'));
+    } finally {
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+        canvas = null;
+      }
+      isExporting = false;
     }
   });
 }
@@ -2586,7 +2743,12 @@ function initVideoRemover() {
       sliderOffsetY.value = currentSettings.offsetY;
     }
     if (sliderGain) sliderGain.value = currentSettings.gain;
-    if (sliderScale) sliderScale.value = currentSettings.sizeScale;
+    if (sliderScale) {
+      sliderScale.min = String(Math.min(0.5, Math.floor(currentSettings.sizeScale * 20) / 20));
+      sliderScale.max = String(Math.max(2.0, Math.ceil(currentSettings.sizeScale * 20) / 20));
+      sliderScale.step = '0.01';
+      sliderScale.value = String(currentSettings.sizeScale);
+    }
 
     const activeKey = (currentDetected && currentDetected.presetKey) || 'veo';
     document.querySelectorAll('#panel-video .btn-preset').forEach(b => {
