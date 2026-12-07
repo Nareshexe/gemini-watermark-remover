@@ -3050,7 +3050,7 @@ function initImageRemover() {
 }
 
 // ── GitHub Star Count Fetcher ──
-async function fetchGitHubStars() {
+/* async function fetchGitHubStars() {
   const starCountEl = document.getElementById('star-count-num');
   if (!starCountEl) return;
   try {
@@ -3064,10 +3064,10 @@ async function fetchGitHubStars() {
   } catch (e) {
     console.warn('Could not fetch GitHub star count:', e);
   }
-}
+} */
 
 document.addEventListener('DOMContentLoaded', () => {
-  fetchGitHubStars();
+  // fetchGitHubStars();
   initMobileMenu();
 });
 
