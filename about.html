@@ -4,29 +4,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>About Unblendr — Zero-Blur Pixel Restoration Studio</title>
+  <title>About ClearMark — Zero-Blur Pixel Restoration Studio</title>
   <meta name="description"
-    content="Meet Unblendr: why we replaced blurry AI inpainting with algebraic alpha unblending, and how WebCodecs + OffscreenCanvas keep your media 100% private." />
+    content="Meet ClearMark: why we replaced blurry AI inpainting with algebraic alpha unblending, and how WebCodecs + OffscreenCanvas keep your media 100% private." />
   <meta name="robots" content="index, follow" />
   <meta name="author" content="Ishara M." />
-  <meta name="theme-color" content="#07070d" />
+  <meta name="theme-color" content="#070a11" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="icon" type="image/png" href="./assets/favicon-96x96.png" sizes="96x96" />
   <link rel="shortcut icon" href="./assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
   <link rel="canonical" href="https://ishara-madu.github.io/gemini-watermark-remover/about.html" />
 
-  <meta property="og:site_name" content="Unblendr" />
+  <meta property="og:site_name" content="ClearMark" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ishara-madu.github.io/gemini-watermark-remover/about.html" />
-  <meta property="og:title" content="About Unblendr — Zero-Blur Pixel Restoration Studio" />
+  <meta property="og:title" content="About ClearMark — Zero-Blur Pixel Restoration Studio" />
   <meta property="og:description"
-    content="Learn how Unblendr mathematically reverses alpha-composited overlays locally inside your browser." />
+    content="Learn how ClearMark mathematically reverses alpha-composited overlays locally inside your browser." />
   <meta property="og:image" content="https://ishara-madu.github.io/gemini-watermark-remover/assets/genz-about-visual.jpg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="./style.css" />
 </head>
 
@@ -34,37 +35,35 @@
 
   <header class="ub-header">
     <div class="ub-header-inner">
-      <a href="./" class="ub-brand" title="Unblendr Studio">
+      <a href="./index.html" class="ub-brand" title="ClearMark Studio">
         <svg class="ub-brand-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#0d0d18"/>
-          <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="url(#ub_hdr_a)" stroke-width="2.5"/>
-          <path d="M18 20L32 12L46 20V36L32 44L18 36V20Z" fill="#22d3ee" fill-opacity="0.16" stroke="#c8ff2e" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M22 42L44 20" stroke="#ff4d8d" stroke-width="3.5" stroke-linecap="round"/>
-          <rect x="25" y="27" width="8" height="8" rx="1.5" fill="#22d3ee"/>
-          <circle cx="45" cy="45" r="4.5" fill="#c8ff2e"/>
-          <defs><linearGradient id="ub_hdr_a" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#c8ff2e"/><stop offset="0.5" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+          <rect width="64" height="64" rx="16" fill="#0d1322"/>
+          <rect x="2" y="2" width="60" height="60" rx="14" stroke="url(#cm_hdr_sub)" stroke-width="2.2"/>
+          <path d="M32 14L36.8 27.2L50 32L36.8 36.8L32 50L27.2 36.8L14 32L27.2 27.2L32 14Z" fill="#38bdf8" fill-opacity="0.22" stroke="#7dd3fc" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M19 45L45 19" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+          <defs><linearGradient id="cm_hdr_sub" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset="0.55" stop-color="#6366f1"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>
         </svg>
         <div class="ub-brand-wordmark">
-          <span class="ub-brand-name">UNBLEND<span>R</span></span>
-          <span class="ub-brand-pill">IMAGE STUDIO</span>
+          <span class="ub-brand-name">Clear<span>Mark</span></span>
+          <span class="ub-brand-pill">STUDIO</span>
         </div>
       </a>
 
       <nav class="ub-nav-rail" aria-label="Main Navigation">
-        <a href="./#studio-dock" class="ub-nav-link">Image Studio</a>
-        <a href="./#comparison" class="ub-nav-link">Alpha Math</a>
-        <a href="./#models-showcase" class="ub-nav-link">Models</a>
-        <a href="./#faq" class="ub-nav-link">FAQ</a>
+        <a href="./index.html#studio-dock" class="ub-nav-link">Studio</a>
+        <a href="./index.html#comparison" class="ub-nav-link">Before &amp; After</a>
+        <a href="./index.html#models-showcase" class="ub-nav-link">Compatibility</a>
+        <a href="./index.html#faq" class="ub-nav-link">FAQ</a>
         <a href="./about.html" class="ub-nav-link active">About</a>
         <a href="./contact.html" class="ub-nav-link">Contact</a>
       </nav>
 
       <div class="ub-header-right">
-        <a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer" class="ub-btn-star" title="Star Unblendr on GitHub">
+        <a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer" class="ub-btn-star" title="Star ClearMark on GitHub">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
           <span id="star-count-num">--</span>
         </a>
-        <a href="./#studio-dock" class="ub-btn-launch">
+        <a href="./index.html#studio-dock" class="ub-btn-launch">
           <span>Clean Image</span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10"/></svg>
         </a>
@@ -77,39 +76,22 @@
 
       <div id="header-actions" class="ub-mobile-drawer">
         <div class="mobile-nav-links">
-          <a href="./" class="mobile-nav-link">Image Studio</a>
-          <a href="./about.html" class="mobile-nav-link active">About Unblendr</a>
+          <a href="./index.html" class="mobile-nav-link">Image Studio</a>
+          <a href="./about.html" class="mobile-nav-link active">About ClearMark</a>
           <a href="./contact.html" class="mobile-nav-link">Contact &amp; Presets</a>
         </div>
         <div class="header-action-buttons">
           <a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer" class="ub-btn-star">GitHub</a>
-          <a href="./#studio-dock" class="ub-btn-launch">Clean Image</a>
+          <a href="./index.html#studio-dock" class="ub-btn-launch">Clean Image</a>
         </div>
       </div>
     </div>
   </header>
 
-  <div class="ub-ticker" aria-hidden="true">
-    <div class="ub-ticker-track">
-      <div class="ub-ticker-group">
-        <span>ABOUT UNBLENDR</span><span class="ub-ticker-sep"></span>
-        <span>OPEN SOURCE ALPHA ENGINE</span><span class="ub-ticker-sep"></span>
-        <span>WEBCODECS + CANVAS API</span><span class="ub-ticker-sep"></span>
-        <span>ZERO CLOUD STORAGE</span><span class="ub-ticker-sep"></span>
-      </div>
-      <div class="ub-ticker-group">
-        <span>ABOUT UNBLENDR</span><span class="ub-ticker-sep"></span>
-        <span>OPEN SOURCE ALPHA ENGINE</span><span class="ub-ticker-sep"></span>
-        <span>WEBCODECS + CANVAS API</span><span class="ub-ticker-sep"></span>
-        <span>ZERO CLOUD STORAGE</span><span class="ub-ticker-sep"></span>
-      </div>
-    </div>
-  </div>
-
   <main class="page-container">
 
     <nav class="breadcrumb-nav" aria-label="Breadcrumb">
-      <a href="./" class="breadcrumb-link">Unblendr</a>
+      <a href="./index.html" class="breadcrumb-link">ClearMark</a>
       <span>/</span>
       <span class="breadcrumb-current">About Studio</span>
     </nav>
@@ -120,7 +102,7 @@
         <span class="page-badge-pill">Mission &amp; Architecture</span>
         <h1 class="page-main-heading">Built to Keep Pixels <span class="ub-gradient-text">Mathematically Pure</span></h1>
         <p class="page-lead-description">
-          Unblendr started from frustration with blurry AI inpainting tools and paywalled cloud converters. Instead of hallucinating pixels, we invert linear alpha compositing directly inside your browser GPU.
+          ClearMark started from frustration with blurry AI inpainting tools and paywalled cloud converters. Instead of hallucinating pixels, we invert linear alpha compositing directly inside your browser GPU.
         </p>
         <div class="page-meta-info">
           <span class="page-meta-item"><strong>100% Open Source</strong></span>
@@ -130,13 +112,13 @@
       </div>
 
       <div class="ub-about-visual-card">
-        <img src="./assets/genz-about-visual.jpg" alt="Prismatic crystal core and neon wireframe rings representing Unblendr architecture" loading="eager" decoding="async" />
+        <img src="./assets/genz-about-visual.jpg" alt="Prismatic crystal core and neon wireframe rings representing ClearMark architecture" loading="eager" decoding="async" />
         <div class="about-author-box">
-          <img src="https://avatars.githubusercontent.com/u/104107127?v=4" alt="Ishara M. Avatar" class="about-author-avatar" onerror="this.src='./assets/logo.webp';" />
+          <img src="./assets/logo.webp" alt="Ishara M. Avatar" class="about-author-avatar" />
           <div class="about-author-details">
             <h3>Ishara M.</h3>
-            <div class="about-author-tagline">Creator &amp; Full-Stack Engineer</div>
-            <p class="about-author-bio">Building fast, private, zero-bloat web utilities powered by modern WebCodecs and Canvas APIs.</p>
+            <div class="about-author-tagline">Creator &amp; Software Developer</div>
+            <p class="about-author-bio">Building fast, private, everyday photo tools that run right inside your web browser.</p>
             <div class="about-author-links">
               <a href="https://ishara-madu.github.io/" target="_blank" rel="noopener noreferrer" class="contact-action-link">Portfolio →</a>
               <a href="https://github.com/ishara-madu" target="_blank" rel="noopener noreferrer" class="contact-action-link">GitHub →</a>
@@ -151,60 +133,52 @@
       <section class="legal-section">
         <h2>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8ff2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          Why We Built Unblendr
+          Why We Built ClearMark
         </h2>
         <p>
           Generative image tools like Google's <strong>Imagen 3</strong> and <strong>Nano Banana</strong> let creators ship studio-grade art from a prompt—but automatically stamp a semi-transparent 4-point sparkle mark in the corner.
         </p>
         <p>
-          Existing web tools either smeared textures with destructive AI inpainting, locked 5-second clips behind monthly paywalls, or forced uploads of unreleased creative assets onto remote servers. <strong>Unblendr</strong> fixes all three in pure client-side JavaScript.
+          Existing web tools either smeared textures with destructive AI inpainting, locked 5-second clips behind monthly paywalls, or forced uploads of unreleased creative assets onto remote servers. <strong>ClearMark</strong> fixes all three in pure client-side JavaScript.
         </p>
       </section>
 
       <section class="legal-section">
         <h2>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
-          The Math Behind Zero-Blur Restoration
+          How ClearMark Keeps Photos Sharp
         </h2>
         <p>
-          Transparent corner overlays do not overwrite background pixels—they linearly blend a white mask color over the original pixel using an alpha value:
+          Corner sparkle logos sit cleanly on top of your photo as a light transparent overlay rather than painting over the image permanently. ClearMark gently lifts that layer away so your real photo shines through without blurry patches.
         </p>
-        <div class="legal-callout-box info">
-          <div class="legal-callout-text">
-            <strong>Linear Alpha Compositing &amp; Inversion:</strong><br />
-            <code>Composited = (Alpha × Logo_Color) + ((1 - Alpha) × Original)</code><br /><br />
-            Solving algebraically for the original pixel restores sharp detail underneath:<br />
-            <code>Original = (Composited - Alpha × Logo_Color) / (1 - Alpha)</code>
-          </div>
-        </div>
       </section>
 
       <section class="legal-section">
         <h2>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff4d8d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-          Core Pillars &amp; Open Web Stack
+          What Makes ClearMark Different
         </h2>
         <div class="about-features-grid">
           <div class="about-feature-card">
             <div class="about-feature-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </div>
-            <h3 class="about-feature-title">100% Client-Side RAM</h3>
-            <p class="about-feature-desc">Zero server uploads. Files stay in local browser memory and purge immediately when closed.</p>
+            <h3 class="about-feature-title">100% Private on Your Device</h3>
+            <p class="about-feature-desc">No cloud uploads. Your photos stay inside your browser and clear out immediately when you close the page.</p>
           </div>
           <div class="about-feature-card">
             <div class="about-feature-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </div>
-            <h3 class="about-feature-title">WebCodecs GPU Engine</h3>
-            <p class="about-feature-desc">Hardware-accelerated frame decoding and re-encoding directly inside Chrome, Edge, and modern browsers.</p>
+            <h3 class="about-feature-title">3 Cleanup Styles</h3>
+            <p class="about-feature-desc">Switch between Sparkle Clean, Extra Clean, and Smooth Blend—plus click anywhere on your photo to clean multiple spots.</p>
           </div>
           <div class="about-feature-card">
             <div class="about-feature-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
             </div>
-            <h3 class="about-feature-title">Lossless Audio Remux</h3>
-            <p class="about-feature-desc">MP4Box.js &amp; Web Audio API preserve multi-track audio synchronization with zero drift.</p>
+            <h3 class="about-feature-title">Batch ZIP &amp; Flexible Formats</h3>
+            <p class="about-feature-desc">Clean up to 5 photos together in one batch and download in PNG, WebP, JPG, or as a ready-to-share ZIP archive.</p>
           </div>
           <div class="about-feature-card">
             <div class="about-feature-icon">
@@ -215,8 +189,8 @@
           </div>
         </div>
         <div style="margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.85rem;">
-          <a href="./#studio-dock" class="btn btn-primary">Launch Unblendr Studio →</a>
-          <a href="./contact.html" class="btn btn-secondary">Request a Model Preset</a>
+          <a href="./index.html#studio-dock" class="btn btn-primary">Launch ClearMark Studio →</a>
+          <a href="./contact.html" class="btn btn-secondary">Contact Us</a>
         </div>
       </section>
     </article>
@@ -226,17 +200,17 @@
     <div class="ub-footer-inner">
       <div class="ub-footer-grid">
         <div class="ub-footer-col">
-          <a href="./" class="ub-brand">
-            <svg class="ub-brand-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0d0d18"/><rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="#c8ff2e" stroke-width="2.5"/><path d="M18 20L32 12L46 20V36L32 44L18 36V20Z" fill="#22d3ee" fill-opacity="0.16" stroke="#c8ff2e" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 42L44 20" stroke="#ff4d8d" stroke-width="3.5" stroke-linecap="round"/><rect x="25" y="27" width="8" height="8" rx="1.5" fill="#22d3ee"/></svg>
-            <div class="ub-brand-wordmark"><span class="ub-brand-name">UNBLEND<span>R</span></span></div>
+          <a href="./index.html" class="ub-brand">
+            <svg class="ub-brand-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0d1322"/><rect x="2" y="2" width="60" height="60" rx="14" stroke="#38bdf8" stroke-width="2.2"/><path d="M32 14L36.8 27.2L50 32L36.8 36.8L32 50L27.2 36.8L14 32L27.2 27.2L32 14Z" fill="#38bdf8" fill-opacity="0.22" stroke="#7dd3fc" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 45L45 19" stroke="#10b981" stroke-width="3" stroke-linecap="round"/></svg>
+            <div class="ub-brand-wordmark"><span class="ub-brand-name">Clear<span>Mark</span></span></div>
           </a>
           <p class="ub-footer-blurb">Zero-blur pixel restoration studio running 100% locally in your browser.</p>
         </div>
-        <div class="ub-footer-col"><h4>Image Studio</h4><ul class="ub-footer-links"><li><a href="./#studio-dock">Image Unblender</a></li><li><a href="./#comparison">Alpha Math Proof</a></li><li><a href="./#how-it-works">3-Step Workflow</a></li><li><a href="./#models-showcase">Supported Image Models</a></li></ul></div>
-        <div class="ub-footer-col"><h4>Resources</h4><ul class="ub-footer-links"><li><a href="./about.html">About Unblendr</a></li><li><a href="./contact.html">Contact &amp; Presets</a></li><li><a href="./#faq">FAQ</a></li><li><a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer">GitHub Open Source</a></li></ul></div>
+        <div class="ub-footer-col"><h4>Studio</h4><ul class="ub-footer-links"><li><a href="./index.html#studio-dock">Image Studio</a></li><li><a href="./index.html#comparison">Before &amp; After</a></li><li><a href="./index.html#how-it-works">How It Works</a></li><li><a href="./index.html#models-showcase">Compatibility</a></li></ul></div>
+        <div class="ub-footer-col"><h4>Resources</h4><ul class="ub-footer-links"><li><a href="./about.html">About ClearMark</a></li><li><a href="./contact.html">Contact Us</a></li><li><a href="./index.html#faq">FAQ</a></li><li><a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer">GitHub Open Source</a></li></ul></div>
         <div class="ub-footer-col"><h4>Legal &amp; Support</h4><ul class="ub-footer-links"><li><a href="./privacy-policy.html">Privacy Policy</a></li><li><a href="./terms-of-service.html">Terms of Service</a></li><li><a href="./disclaimer.html">Disclaimer &amp; DMCA</a></li><li><a href="https://buymeacoffee.com/ishara.madu" target="_blank" rel="noopener noreferrer">Support on BuyMeACoffee</a></li></ul></div>
       </div>
-      <div class="ub-footer-wordmark" aria-hidden="true">UNBLENDR</div>
+      <div class="ub-footer-wordmark" aria-hidden="true">CLEARMARK</div>
       <div class="ub-footer-bottom">
         <span>Built by <a href="https://ishara-madu.github.io/" target="_blank" rel="noopener noreferrer">Ishara M.</a></span>
         <span>100% CLIENT-SIDE • ZERO UPLOADS • OPEN SOURCE</span>

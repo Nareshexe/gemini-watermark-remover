@@ -4,17 +4,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Unblendr — Zero-Blur AI Image Overlay Eraser &amp; Restoration Studio</title>
+  <title>ClearMark Studio — Modern Zero-Blur AI Image Overlay Eraser</title>
   <meta name="description"
-    content="Unblendr is a free, 100% client-side image restoration studio. Mathematically unblend corner watermark overlays from Gemini, Imagen 3, and Nano Banana AI images (PNG, JPG, WebP) with zero blur and batch ZIP export." />
+    content="ClearMark Studio is a free, 100% client-side AI image restoration workspace. Remove Gemini, Imagen 3, and Nano Banana watermarks or custom corner marks with exact alpha unblending, smart surround patch, and batch ZIP export." />
   <meta name="keywords"
-    content="unblendr, alpha unblending, image pixel restoration studio, nano banana watermark remover, imagen 3 image cleaner, gemini image watermark remover, batch zip watermark eraser" />
+    content="clearmark studio, ai watermark remover, alpha unblending, gemini watermark eraser, imagen 3 cleaner, nano banana watermark remover, batch zip image cleaner" />
   <meta name="robots" content="index, follow" />
   <meta name="author" content="Ishara M." />
-  <meta name="theme-color" content="#07070d" />
+  <meta name="theme-color" content="#070a11" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Unblendr" />
+  <meta name="apple-mobile-web-app-title" content="ClearMark" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="icon" type="image/png" href="./assets/favicon-96x96.png" sizes="96x96" />
   <link rel="shortcut icon" href="./assets/favicon.ico" />
@@ -24,21 +24,21 @@
   <link rel="canonical" href="https://ishara-madu.github.io/gemini-watermark-remover/" />
 
   <!-- Open Graph -->
-  <meta property="og:site_name" content="Unblendr" />
+  <meta property="og:site_name" content="ClearMark Studio" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ishara-madu.github.io/gemini-watermark-remover/" />
-  <meta property="og:title" content="Unblendr — Zero-Blur AI Image Restoration Studio" />
+  <meta property="og:title" content="ClearMark Studio — Modern Zero-Blur AI Image Overlay Eraser" />
   <meta property="og:description"
-    content="Peel back transparent corner logos mathematically inside your browser. Supports PNG, JPG &amp; WebP images with 5-file batch ZIP export." />
+    content="Peel back transparent corner logos mathematically or patch custom marks inside your browser. Supports PNG, JPG &amp; WebP with 5-file batch ZIP export." />
   <meta property="og:image" content="https://ishara-madu.github.io/gemini-watermark-remover/assets/genz-showcase-banner.jpg" />
   <meta property="og:locale" content="en_US" />
 
   <!-- Twitter -->
   <meta property="twitter:card" content="summary_large_image" />
   <meta property="twitter:url" content="https://ishara-madu.github.io/gemini-watermark-remover/" />
-  <meta property="twitter:title" content="Unblendr — Zero-Blur AI Image Restoration Studio" />
+  <meta property="twitter:title" content="ClearMark Studio — Modern Zero-Blur AI Image Overlay Eraser" />
   <meta property="twitter:description"
-    content="Free, 100% local client-side alpha unblender for AI images with zero quality loss and batch ZIP downloads." />
+    content="Free, 100% local client-side alpha unblender and smart overlay remover with zero server uploads." />
   <meta property="twitter:image" content="https://ishara-madu.github.io/gemini-watermark-remover/assets/genz-showcase-banner.jpg" />
 
   <!-- Structured Data (JSON-LD) -->
@@ -48,21 +48,21 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "Unblendr",
-        "alternateName": ["Unblendr Image Studio", "Alpha Unblending Image Restorer"],
+        "name": "ClearMark Studio",
+        "alternateName": ["ClearMark Image Studio", "Alpha Unblending Image Restorer"],
         "url": "https://ishara-madu.github.io/gemini-watermark-remover/",
         "inLanguage": "en",
         "operatingSystem": "All, Web Browser",
         "applicationCategory": "MultimediaApplication",
         "applicationSubCategory": "Image Restoration",
         "browserRequirements": "Requires HTML5 Canvas support",
-        "description": "Free 100% client-side image restoration studio that algebraically reverses transparent alpha watermark overlays on AI images without blur.",
+        "description": "Free 100% client-side image restoration studio that algebraically reverses transparent alpha watermark overlays or patches custom marks locally.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "author": { "@type": "Person", "name": "Ishara M.", "url": "https://ishara-madu.github.io/" }
       },
       {
         "@type": "WebSite",
-        "name": "Unblendr",
+        "name": "ClearMark Studio",
         "url": "https://ishara-madu.github.io/gemini-watermark-remover/",
         "inLanguage": "en"
       }
@@ -72,58 +72,80 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="./style.css" />
-  <!-- Retained solely for dynamic batch/result icons injected by main.js -->
-  <script defer src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
 </head>
 
 <body>
+  <div id="cm-scroll-progress" class="cm-scroll-progress" aria-hidden="true"></div>
+
+  <!-- Studio Boot Splash Loading Screen -->
+  <div id="app-boot-loader" class="cm-boot-loader" role="status" aria-live="polite" aria-label="Loading ClearMark Studio">
+    <div class="cm-boot-card">
+      <div class="cm-orbital-spinner" aria-hidden="true">
+        <div class="cm-orbital-ring"></div>
+        <div class="cm-orbital-ring inner"></div>
+        <div class="cm-orbital-core">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="cm-boot-title">ClearMark Studio</div>
+      <div class="cm-boot-sub">PREPARING YOUR WORKSPACE</div>
+      <div class="cm-shimmer-track" aria-hidden="true">
+        <div class="cm-shimmer-bar"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Top Navigation Header -->
   <header class="ub-header">
     <div class="ub-header-inner">
-      <a href="./" class="ub-brand" title="Unblendr Image Studio">
+      <a href="./index.html" class="ub-brand" title="ClearMark Studio">
         <svg class="ub-brand-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#0d0d18"/>
-          <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="url(#ub_hdr_grad)" stroke-width="2.5"/>
-          <path d="M18 20L32 12L46 20V36L32 44L18 36V20Z" fill="#22d3ee" fill-opacity="0.16" stroke="#c8ff2e" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M22 42L44 20" stroke="#ff4d8d" stroke-width="3.5" stroke-linecap="round"/>
-          <rect x="25" y="27" width="8" height="8" rx="1.5" fill="#22d3ee"/>
-          <circle cx="45" cy="45" r="4.5" fill="#c8ff2e"/>
+          <rect width="64" height="64" rx="16" fill="#0d1322"/>
+          <rect x="2" y="2" width="60" height="60" rx="14" stroke="url(#cm_hdr_grad)" stroke-width="2.2"/>
+          <path d="M32 14L36.8 27.2L50 32L36.8 36.8L32 50L27.2 36.8L14 32L27.2 27.2L32 14Z" fill="url(#cm_hdr_fill)" stroke="#7dd3fc" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M19 45L45 19" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
           <defs>
-            <linearGradient id="ub_hdr_grad" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#c8ff2e"/>
-              <stop offset="0.5" stop-color="#22d3ee"/>
-              <stop offset="1" stop-color="#a855f7"/>
+            <linearGradient id="cm_hdr_grad" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38bdf8"/>
+              <stop offset="0.55" stop-color="#6366f1"/>
+              <stop offset="1" stop-color="#10b981"/>
+            </linearGradient>
+            <linearGradient id="cm_hdr_fill" x1="14" y1="14" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38bdf8" stop-opacity="0.32"/>
+              <stop offset="1" stop-color="#6366f1" stop-opacity="0.18"/>
             </linearGradient>
           </defs>
         </svg>
         <div class="ub-brand-wordmark">
-          <span class="ub-brand-name">UNBLEND<span>R</span></span>
-          <span class="ub-brand-pill">IMAGE STUDIO</span>
+          <span class="ub-brand-name">Clear<span>Mark</span></span>
+          <span class="ub-brand-pill">STUDIO</span>
         </div>
       </a>
 
       <nav class="ub-nav-rail" aria-label="Main Navigation">
-        <a href="#studio-dock" class="ub-nav-link active">Image Studio</a>
-        <a href="#comparison" class="ub-nav-link">Alpha Math</a>
-        <a href="#models-showcase" class="ub-nav-link">Models</a>
+        <a href="#studio-dock" class="ub-nav-link active">Studio</a>
+        <a href="#comparison" class="ub-nav-link">Before &amp; After</a>
+        <a href="#models-showcase" class="ub-nav-link">Compatibility</a>
         <a href="#faq" class="ub-nav-link">FAQ</a>
         <a href="./about.html" class="ub-nav-link">About</a>
         <a href="./contact.html" class="ub-nav-link">Contact</a>
       </nav>
 
       <div class="ub-header-right">
-        <a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer" class="ub-btn-star" title="Star Unblendr on GitHub">
+        <a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer" class="ub-btn-star" title="Star ClearMark on GitHub">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
           </svg>
           <span id="star-count-num">--</span>
         </a>
         <a href="#studio-dock" class="ub-btn-launch">
-          <span>Clean Image</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <span>Clean a Photo</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 17L17 7M7 7h10v10"/>
           </svg>
         </a>
@@ -141,112 +163,90 @@
       <div id="header-actions" class="ub-mobile-drawer">
         <div class="mobile-nav-links">
           <a href="#studio-dock" class="mobile-nav-link active">Image Studio</a>
-          <a href="#comparison" class="mobile-nav-link">Alpha Math Proof</a>
-          <a href="#models-showcase" class="mobile-nav-link">Supported Models</a>
+          <a href="#comparison" class="mobile-nav-link">Before &amp; After</a>
+          <a href="#models-showcase" class="mobile-nav-link">Compatibility</a>
           <a href="#faq" class="mobile-nav-link">FAQ</a>
-          <a href="./about.html" class="mobile-nav-link">About Unblendr</a>
-          <a href="./contact.html" class="mobile-nav-link">Contact &amp; Presets</a>
+          <a href="./about.html" class="mobile-nav-link">About ClearMark</a>
+          <a href="./contact.html" class="mobile-nav-link">Contact Us</a>
         </div>
         <div class="header-action-buttons">
-          <a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer" class="ub-btn-star">GitHub Repo</a>
-          <a href="https://buymeacoffee.com/ishara.madu" target="_blank" rel="noopener noreferrer" class="ub-btn-launch">Tip Dev</a>
+          <a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer" class="ub-btn-star">GitHub</a>
+          <a href="https://buymeacoffee.com/ishara.madu" target="_blank" rel="noopener noreferrer" class="ub-btn-launch">Support</a>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Live Status Ticker -->
-  <div class="ub-ticker" aria-hidden="true">
-    <div class="ub-ticker-track">
-      <div class="ub-ticker-group">
-        <span>UNBLENDR IMAGE STUDIO</span><span class="ub-ticker-sep"></span>
-        <span>EXACT ALPHA INVERSION</span><span class="ub-ticker-sep"></span>
-        <span>0KB SERVER UPLOAD</span><span class="ub-ticker-sep"></span>
-        <span>5-FILE BATCH ZIP EXPORT</span><span class="ub-ticker-sep"></span>
-        <span>PNG • JPG • WEBP</span><span class="ub-ticker-sep"></span>
-        <span>NANO BANANA • IMAGEN 3</span><span class="ub-ticker-sep"></span>
-      </div>
-      <div class="ub-ticker-group">
-        <span>UNBLENDR IMAGE STUDIO</span><span class="ub-ticker-sep"></span>
-        <span>EXACT ALPHA INVERSION</span><span class="ub-ticker-sep"></span>
-        <span>0KB SERVER UPLOAD</span><span class="ub-ticker-sep"></span>
-        <span>5-FILE BATCH ZIP EXPORT</span><span class="ub-ticker-sep"></span>
-        <span>PNG • JPG • WEBP</span><span class="ub-ticker-sep"></span>
-        <span>NANO BANANA • IMAGEN 3</span><span class="ub-ticker-sep"></span>
-      </div>
-    </div>
-  </div>
-
   <main class="ub-main">
 
-    <!-- Asymmetric Split Hero -->
+    <!-- Friendly Studio Hero -->
     <section class="ub-hero">
-      <div class="ub-hero-copy">
+      <div class="ub-hero-copy cm-reveal">
         <div class="ub-live-pill">
           <span class="ub-pulse-dot"></span>
-          <span>100% BROWSER RAM // ZERO AI SMUDGE</span>
+          <span>100% PRIVATE • NO UPLOADS • FREE TO USE</span>
         </div>
         <h1 class="ub-hero-title">
-          Peel Back Image Overlays. <span class="ub-gradient-text">Keep Every Pixel.</span>
+          Remove Watermarks Cleanly. <span class="ub-gradient-text">Keep Every Detail Sharp.</span>
         </h1>
         <p class="ub-hero-lead">
-          <strong>Unblendr</strong> reverses transparent corner sparkle watermarks using pure linear-alpha algebra—not blurry AI guessing. Restore crisp <strong>Nano Banana, Imagen 3 &amp; Gemini</strong> images locally in your browser with single-image tuning or 5-file batch ZIP export.
+          <strong>ClearMark Studio</strong> gently erases corner sparkles and unwanted marks from your photos right inside your browser—keeping natural textures intact with fast single-photo editing or batch ZIP downloads.
         </p>
         <div class="ub-hero-ctas">
           <a href="#studio-dock" class="btn btn-primary">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
-            <span>Drop Images Now</span>
+            <span>Start Cleaning Now</span>
           </a>
           <a href="#comparison" class="btn btn-secondary">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/>
             </svg>
-            <span>See the Alpha Math</span>
+            <span>See Before &amp; After</span>
           </a>
         </div>
         <div class="ub-hero-metrics">
           <div class="ub-metric-box">
-            <span class="ub-metric-val">0 KB</span>
-            <span class="ub-metric-lbl">Sent to Cloud</span>
+            <span class="ub-metric-val">Private</span>
+            <span class="ub-metric-lbl">Stays on Your Device</span>
           </div>
           <div class="ub-metric-box">
-            <span class="ub-metric-val">5x ZIP</span>
-            <span class="ub-metric-lbl">Batch Queue</span>
+            <span class="ub-metric-val">3 Styles</span>
+            <span class="ub-metric-lbl">Sparkle, Extra &amp; Blend</span>
           </div>
           <div class="ub-metric-box">
-            <span class="ub-metric-val">0%</span>
-            <span class="ub-metric-lbl">Blur or Loss</span>
+            <span class="ub-metric-val">Up to 5</span>
+            <span class="ub-metric-lbl">Batch ZIP Download</span>
           </div>
         </div>
       </div>
 
-      <div class="ub-hero-visual-stack" aria-label="Unblendr image studio showcase">
+      <div class="ub-hero-visual-stack cm-reveal cm-d1" aria-label="ClearMark image studio showcase">
         <div class="ub-hero-art-card">
-          <img src="./assets/genz-hero-left.jpg" alt="Iridescent 3D sparkle emblem representing alpha mask inversion" width="280" height="280" decoding="async" fetchpriority="high" />
-          <span class="ub-art-tag">IMAGE // α-MASK</span>
+          <img src="./assets/genz-hero-left.jpg" alt="Crystal prism representing clean watermark removal" width="280" height="280" decoding="async" fetchpriority="high" />
+          <span class="ub-art-tag">CRISP DETAIL</span>
         </div>
         <div class="ub-hero-art-card pink">
-          <img src="./assets/genz-hero-right.jpg" alt="Holographic prism representing dual-loupe pixel precision" width="280" height="280" decoding="async" fetchpriority="high" />
-          <span class="ub-art-tag">LOUPE // 200×200</span>
+          <img src="./assets/genz-hero-right.jpg" alt="Close-up preview magnifying fine image details" width="280" height="280" decoding="async" fetchpriority="high" />
+          <span class="ub-art-tag">CLOSE-UP CHECK</span>
         </div>
         <div class="ub-hero-formula-strip">
-          <code class="ub-hero-formula-code">P_orig = (P_wm - α·L) / (1 - α)</code>
-          <span class="ub-hero-formula-badge">EXACT MATH</span>
+          <span class="ub-hero-formula-code" style="font-family: inherit;">Natural textures kept intact</span>
+          <span class="ub-hero-formula-badge">ZERO BLUR</span>
         </div>
       </div>
     </section>
 
-    <!-- Full-Width Image Studio Workbench Dock -->
-    <section id="studio-dock" class="ub-studio-shell" aria-label="Unblendr Image Studio Workbench">
+    <!-- Full-Width Modern Image Studio Workbench -->
+    <section id="studio-dock" class="ub-studio-shell cm-reveal" aria-label="ClearMark Image Studio Workbench">
       <div class="ub-studio-topbar">
         <div class="tab-container">
           <span class="tab-btn active" style="cursor: default;">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
             </svg>
-            <span>Image Restoration Studio</span>
+            <span>ClearMark Photo Cleaner</span>
           </span>
         </div>
         <div class="ub-studio-status">
@@ -254,28 +254,54 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
-            <span>PRIVATE IN-BROWSER CANVAS SANDBOX</span>
+            <span>PRIVATE ON YOUR DEVICE</span>
           </span>
         </div>
       </div>
 
       <div class="ub-studio-body">
-        <!-- Image Removal Panel (Active) -->
+        <!-- Studio Loading Screen Overlay -->
+        <div id="studio-loading-screen" class="studio-loading-screen hidden" role="status" aria-live="polite">
+          <div class="studio-loading-card">
+            <div class="cm-orbital-spinner" aria-hidden="true">
+              <div class="cm-orbital-ring"></div>
+              <div class="cm-orbital-ring inner"></div>
+              <div class="cm-orbital-core">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>
+                </svg>
+              </div>
+            </div>
+            <h3 id="studio-loading-title" class="studio-loading-title">Preparing Your Photo...</h3>
+            <p id="studio-loading-sub" class="studio-loading-sub">Finding the watermark and cleaning it right on your device.</p>
+            <div class="studio-loading-steps" id="studio-loading-steps">
+              <span class="studio-step-pill active" data-step="decode">1. Open Photo</span>
+              <span class="studio-step-pill" data-step="detect">2. Find Mark</span>
+              <span class="studio-step-pill" data-step="render">3. Clean Up</span>
+            </div>
+            <div class="cm-shimmer-track" style="width: 240px;" aria-hidden="true">
+              <div class="cm-shimmer-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Image Removal Panel -->
         <section id="panel-image" class="card">
           <div id="img-dropzone" class="dropzone">
+            <div class="dropzone-scanline" aria-hidden="true"></div>
             <div class="dropzone-icon">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
                 <path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>
               </svg>
             </div>
-            <p class="dropzone-title">Drop up to 5 AI images to unblend</p>
-            <p class="dropzone-sub">Auto-detects corner sparkle masks on Imagen 3 &amp; Nano Banana exports</p>
+            <p class="dropzone-title">Drop 1 photo to fine-tune, or up to 5 at once</p>
+            <p class="dropzone-sub">Automatically finds corner marks, lets you click anywhere to target a spot, and exports in seconds</p>
             <div class="dropzone-chips">
-              <span class="dropzone-chip">PNG</span>
-              <span class="dropzone-chip">JPG</span>
-              <span class="dropzone-chip">WEBP</span>
-              <span class="dropzone-chip">BATCH ZIP</span>
+              <span class="dropzone-chip">PNG • JPG • WEBP</span>
+              <span class="dropzone-chip">ALL 4 CORNERS OR CLICK</span>
+              <span class="dropzone-chip">CLEAN &amp; BLEND</span>
+              <span class="dropzone-chip">BATCH .ZIP</span>
             </div>
             <input id="img-input" type="file" accept="image/png, image/jpeg, image/webp" multiple class="hidden" />
           </div>
@@ -288,23 +314,36 @@
           </div>
 
           <div id="img-tuner-container" class="tuner-container hidden">
-            <div id="img-detect-badge" class="detect-badge hidden"></div>
+            <div class="tuner-top-bar">
+              <div id="img-detect-badge" class="detect-badge hidden"></div>
+              <div class="tuner-top-actions">
+                <span id="img-pass-count" class="cm-pass-pill">0 Passes Applied</span>
+                <button type="button" id="btn-back-to-batch" class="btn btn-secondary text-xs hidden">
+                  <span>Back to Batch</span>
+                </button>
+                <button type="button" id="btn-img-clear" class="btn btn-danger-ghost text-xs">
+                  <span>Remove Image</span>
+                </button>
+              </div>
+            </div>
+
             <div class="tuner-preview-row">
               <div class="tuner-canvas-box main-box">
-                <span class="canvas-title">Full Frame Mask Target</span>
+                <span class="canvas-title">Your Photo Preview</span>
                 <div class="canvas-wrapper">
                   <canvas id="img-main-canvas"></canvas>
                 </div>
+                <p class="tuner-canvas-hint">Tip: Click or drag anywhere on your photo to move the cleanup box over a mark.</p>
               </div>
               <div class="tuner-canvas-box zoom-box">
                 <div class="zoom-card">
-                  <span class="canvas-title text-blue-600">Zoomed Original</span>
+                  <span class="canvas-title text-blue-600">Original Close-Up</span>
                   <div class="canvas-wrapper">
                     <canvas id="img-zoom-canvas" width="200" height="200"></canvas>
                   </div>
                 </div>
                 <div class="zoom-card">
-                  <span class="canvas-title text-green-600">Zoomed Unblended</span>
+                  <span class="canvas-title text-green-600">Cleaned Close-Up</span>
                   <div class="canvas-wrapper">
                     <canvas id="img-zoom-cleaned-canvas" width="200" height="200"></canvas>
                   </div>
@@ -312,40 +351,75 @@
               </div>
             </div>
 
-            <div class="tuner-preset-row">
-              <span class="tuner-preset-label">Calibration Preset:</span>
-              <div class="tuner-preset-buttons">
-                <button type="button" class="btn-preset active" data-preset="new" id="btn-preset-img-nano">
-                  <span>Nano Banana / Imagen 3 (Adaptive)</span>
-                </button>
-                <button type="button" class="btn-preset" data-preset="classic" id="btn-preset-img-classic">
-                  <span>Classic Corner (Fixed)</span>
-                </button>
+            <!-- Removal Options Controls -->
+            <div class="cm-options-grid">
+              <div class="tuner-preset-row">
+                <span class="tuner-preset-label">Cleanup Style:</span>
+                <div class="tuner-preset-buttons">
+                  <button type="button" class="cm-option-pill active" data-remove-mode="alpha" id="btn-mode-alpha">Sparkle Clean</button>
+                  <button type="button" class="cm-option-pill" data-remove-mode="deep" id="btn-mode-deep">Extra Clean</button>
+                  <button type="button" class="cm-option-pill" data-remove-mode="inpaint" id="btn-mode-inpaint">Smooth Blend</button>
+                </div>
+              </div>
+
+              <div class="tuner-preset-row">
+                <span class="tuner-preset-label">Quick Corner:</span>
+                <div class="tuner-preset-buttons">
+                  <button type="button" class="cm-option-pill active" data-corner="br" id="btn-corner-br">Bottom-Right</button>
+                  <button type="button" class="cm-option-pill" data-corner="bl" id="btn-corner-bl">Bottom-Left</button>
+                  <button type="button" class="cm-option-pill" data-corner="tr" id="btn-corner-tr">Top-Right</button>
+                  <button type="button" class="cm-option-pill" data-corner="tl" id="btn-corner-tl">Top-Left</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cm-options-grid">
+              <div class="tuner-preset-row">
+                <span class="tuner-preset-label">Watermark Size:</span>
+                <div class="tuner-preset-buttons">
+                  <button type="button" class="btn-preset active" data-preset="new" id="btn-preset-img-nano">
+                    <span>Standard (Gemini / Imagen)</span>
+                  </button>
+                  <button type="button" class="btn-preset" data-preset="classic" id="btn-preset-img-classic">
+                    <span>Compact Corner</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="tuner-preset-row">
+                <label class="tuner-preset-label" for="select-export-format">Save As:</label>
+                <select id="select-export-format" class="cm-format-select">
+                  <option value="image/png" selected>PNG (Best Quality)</option>
+                  <option value="image/webp">WebP (Balanced)</option>
+                  <option value="image/jpeg">JPEG (Compact)</option>
+                </select>
               </div>
             </div>
 
             <div class="tuner-sliders mt-2">
-              <div class="slider-group">
-                <div class="tuner-slider-label"><span>Alpha Gain</span><span id="lbl-img-gain">0.60x</span></div>
+              <div class="slider-group" id="group-img-gain">
+                <div class="tuner-slider-label"><span>Removal Strength</span><span id="lbl-img-gain">0.60x</span></div>
                 <input type="range" id="slider-img-gain" min="0.1" max="3" step="0.05" value="0.6" />
               </div>
               <div class="slider-group">
-                <div class="tuner-slider-label"><span>Mask Scale</span><span id="lbl-img-scale">1.00x</span></div>
-                <input type="range" id="slider-img-scale" min="0.5" max="2" step="0.05" value="1.0" />
+                <div class="tuner-slider-label"><span>Area Size</span><span id="lbl-img-scale">1.00x</span></div>
+                <input type="range" id="slider-img-scale" min="0.5" max="2" step="0.01" value="1.0" />
               </div>
               <div class="slider-group">
-                <div class="tuner-slider-label"><span>Offset X</span><span id="lbl-img-offset-x">-128px</span></div>
+                <div class="tuner-slider-label"><span>Left / Right</span><span id="lbl-img-offset-x">-128px</span></div>
                 <input type="range" id="slider-img-offset-x" min="-250" max="150" step="1" value="-128" />
               </div>
               <div class="slider-group">
-                <div class="tuner-slider-label"><span>Offset Y</span><span id="lbl-img-offset-y">-128px</span></div>
+                <div class="tuner-slider-label"><span>Up / Down</span><span id="lbl-img-offset-y">-128px</span></div>
                 <input type="range" id="slider-img-offset-y" min="-250" max="150" step="1" value="-128" />
               </div>
             </div>
 
             <div class="tuner-actions">
-              <button id="btn-img-reset-sliders" class="btn btn-secondary text-xs">Reset Calibration</button>
-              <button id="btn-img-export" class="btn btn-primary">Unblend &amp; Download PNG</button>
+              <button type="button" id="btn-img-apply-pass" class="btn btn-secondary text-xs">Apply &amp; Clean Another Spot</button>
+              <button type="button" id="btn-img-undo-pass" class="btn btn-secondary text-xs" disabled>Undo Last Pass</button>
+              <button type="button" id="btn-img-reset-sliders" class="btn btn-secondary text-xs">Reset All</button>
+              <button type="button" id="btn-img-export" class="btn btn-primary">Clean &amp; Export Image</button>
             </div>
           </div>
 
@@ -373,55 +447,55 @@
       </div>
     </section>
 
-    <!-- Side-by-Side Proof & Math Equation Split -->
+    <!-- Interactive Side-by-Side Wipe Comparison -->
     <section id="comparison" class="ub-compare-section">
-      <div class="ub-section-head">
+      <div class="ub-section-head cm-reveal">
         <div>
-          <span class="ub-kicker">// 01 — PROOF OVER HYPE</span>
-          <h2 class="ub-heading">Exact Alpha Inversion vs. Blurry AI Fill</h2>
+          <span class="ub-kicker">Before &amp; After</span>
+          <h2 class="ub-heading">See the Clean Difference Yourself</h2>
         </div>
         <p class="ub-subcopy">
-          AI inpainting tools smear textures by guessing missing pixels. Unblendr solves the linear compositing formula pixel-by-pixel to reveal the real image underneath.
+          Drag the slider across the photo below to compare the original corner watermark against the clean restored background.
         </p>
       </div>
 
       <div class="ub-compare-grid">
-        <div class="ub-compare-visuals">
-          <div class="ub-compare-card">
-            <span class="ub-compare-pill raw">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              <span>Before // Sparkle Mask</span>
-            </span>
-            <div class="ub-compare-img-box checker">
-              <img src="./assets/before.webp" alt="AI generated image showing corner sparkle watermark before Unblendr" width="400" height="400" loading="lazy" decoding="async" />
+        <div class="ub-compare-visuals cm-reveal cm-reveal-left">
+          <div class="cm-wipe-stage" id="hero-compare-stage">
+            <img src="./assets/compare-before.webp" alt="Original showcase image with corner sparkle watermark before ClearMark" />
+            <div class="cm-wipe-after" id="hero-compare-after">
+              <img src="./assets/compare-after.webp" alt="Clean showcase image with corner sparkle removed by ClearMark" />
             </div>
-          </div>
-          <div class="ub-compare-card">
-            <span class="ub-compare-pill clean">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>After // Unblended</span>
-            </span>
-            <div class="ub-compare-img-box checker">
-              <img src="./assets/after.webp" alt="Restored crisp image after Unblendr mathematical unblending" width="400" height="400" loading="lazy" decoding="async" />
+            <span class="cm-wipe-label left">Before</span>
+            <span class="cm-wipe-label right">After</span>
+            <div class="cm-wipe-divider" id="hero-compare-divider"></div>
+            <div class="cm-wipe-handle" id="hero-compare-handle" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-left:-6px;">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
             </div>
+            <input type="range" id="hero-compare-range" class="cm-wipe-range" min="0" max="100" value="89" aria-label="Before and after comparison slider" />
           </div>
         </div>
 
-        <div class="ub-math-card">
+        <div class="ub-math-card cm-reveal cm-reveal-right cm-d1">
           <div>
-            <span class="ub-kicker">// ALGEBRAIC CORE</span>
-            <h3 class="ub-pipe-title" style="font-size: 1.4rem; margin-bottom: 0.65rem;">The Reverse-Blend Equation</h3>
+            <span class="ub-kicker">Sharp &amp; Natural</span>
+            <h3 class="ub-pipe-title" style="font-size: 1.4rem; margin-bottom: 0.65rem;">Clean Results Without Blurry Smudges</h3>
             <p class="ub-pipe-desc">
-              Every corner sparkle is composited with a predictable white luminance mask and alpha transparency map. Unblendr runs the inverse equation across your target ROI in real time:
+              Instead of painting over the corner with a fuzzy blur, ClearMark Studio gently lifts away the semi-transparent watermark while keeping skin, skies, hair, and fine textures completely crisp.
             </p>
           </div>
-          <div class="ub-math-box">
-            <div>W(x,y) = α·L + (1 - α)·O(x,y)</div>
-            <div style="color: #22d3ee; margin-top: 0.35rem;">O(x,y) = (W(x,y) - α·255) / (1 - α)</div>
+          <div class="ub-math-box" style="font-family: inherit; text-align: left; font-size: 0.9rem; line-height: 1.7;">
+            <div style="color: #e2e8f0;">&#10003; Keeps original photo sharpness and detail intact</div>
+            <div style="color: #34d399; margin-top: 0.35rem;">&#10003; Includes Smooth Blend for solid stickers &amp; custom marks</div>
           </div>
           <div>
             <a href="#studio-dock" class="btn btn-primary" style="width: 100%;">
-              <span>Test It in Image Studio</span>
+              <span>Try It With Your Own Photo</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
             </a>
           </div>
@@ -431,202 +505,180 @@
 
     <!-- 3-Step Pipeline -->
     <section id="how-it-works" class="ub-pipeline-section">
-      <div class="ub-section-head">
+      <div class="ub-section-head cm-reveal">
         <div>
-          <span class="ub-kicker">// 02 — THREE-STEP PIPELINE</span>
-          <h2 class="ub-heading">From Marked Output to Clean Master</h2>
+          <span class="ub-kicker">How It Works</span>
+          <h2 class="ub-heading">Three Simple Steps to a Clean Photo</h2>
         </div>
         <p class="ub-subcopy">
-          Zero signups, zero credit limits. Everything executes locally using HTML5 Canvas.
+          No sign-ups, no daily limits, and no waiting for server uploads.
         </p>
       </div>
 
       <div class="ub-pipeline-grid">
-        <article class="ub-pipe-card">
+        <article class="ub-pipe-card cm-reveal">
           <div class="ub-pipe-top">
-            <span class="ub-pipe-num">STEP 01</span>
+            <span class="ub-pipe-num">STEP 1</span>
             <div class="ub-pipe-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             </div>
           </div>
-          <h3 class="ub-pipe-title">Drop 1 or Up to 5 Images</h3>
-          <p class="ub-pipe-desc">Load a single PNG/JPG/WebP for live loupe calibration, or drop 2–5 images for automated batch processing.</p>
+          <h3 class="ub-pipe-title">Add 1 or Up to 5 Photos</h3>
+          <p class="ub-pipe-desc">Drop a single PNG, JPG, or WebP photo for live fine-tuning, or add 2–5 photos together to clean them in one batch.</p>
         </article>
 
-        <article class="ub-pipe-card">
+        <article class="ub-pipe-card cm-reveal cm-d1">
           <div class="ub-pipe-top">
-            <span class="ub-pipe-num">STEP 02</span>
+            <span class="ub-pipe-num">STEP 2</span>
             <div class="ub-pipe-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             </div>
           </div>
-          <h3 class="ub-pipe-title">Auto-Lock &amp; Dual-Zoom Tune</h3>
-          <p class="ub-pipe-desc">Unblendr detects the model preset automatically. Dial in Alpha Gain, Scale, or Offset X/Y using the 200x200 corner loupes.</p>
+          <h3 class="ub-pipe-title">Pick Your Style &amp; Spot</h3>
+          <p class="ub-pipe-desc">Choose Sparkle Clean, Extra Clean, or Smooth Blend, snap to any corner or click right on a mark, and clean multiple spots if needed.</p>
         </article>
 
-        <article class="ub-pipe-card">
+        <article class="ub-pipe-card cm-reveal cm-d2">
           <div class="ub-pipe-top">
-            <span class="ub-pipe-num">STEP 03</span>
+            <span class="ub-pipe-num">STEP 3</span>
             <div class="ub-pipe-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </div>
           </div>
-          <h3 class="ub-pipe-title">Export Lossless PNG or .ZIP</h3>
-          <p class="ub-pipe-desc">Download crisp full-resolution PNGs individually or package your entire cleaned batch into one `.ZIP` file.</p>
+          <h3 class="ub-pipe-title">Save as PNG, WebP, JPG or .ZIP</h3>
+          <p class="ub-pipe-desc">Slide to check your Before &amp; After result, return to make extra tweaks anytime, or save all batch photos together in one ZIP.</p>
         </article>
       </div>
     </section>
 
-    <!-- Asymmetric 12-Col Bento Features -->
+    <!-- Bento Capabilities -->
     <section id="features" class="ub-bento-section">
-      <div class="ub-section-head">
+      <div class="ub-section-head cm-reveal">
         <div>
-          <span class="ub-kicker">// 03 — ENGINE ARCHITECTURE</span>
-          <h2 class="ub-heading">Why Creators Ditch Cloud Removers for Unblendr</h2>
+          <span class="ub-kicker">Why ClearMark</span>
+          <h2 class="ub-heading">Built for Everyday Privacy &amp; Clean Results</h2>
         </div>
       </div>
 
       <div class="ub-bento-grid">
-        <article class="ub-bento-card span-7">
+        <article class="ub-bento-card span-7 cm-reveal">
           <img src="./assets/genz-showcase-banner.jpg" alt="" class="ub-bento-bg-img" aria-hidden="true" loading="lazy" />
           <div class="ub-bento-inner">
             <div class="ub-bento-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </div>
-            <h3 class="ub-bento-title">Zero-Knowledge Browser RAM Execution</h3>
-            <p class="ub-bento-desc">Your unreleased artwork, client mockups, and raw generations never touch an external server. Every pixel calculation happens inside your browser sandbox and clears on tab close.</p>
+            <h3 class="ub-bento-title">100% Private on Your Own Device</h3>
+            <p class="ub-bento-desc">Your personal photos, artwork, and client drafts never leave your phone or computer. Everything finishes locally right inside your browser.</p>
           </div>
         </article>
 
-        <article class="ub-bento-card span-5">
+        <article class="ub-bento-card span-5 cm-reveal cm-d1">
           <div class="ub-bento-inner">
-            <div class="ub-bento-icon" style="color: #22d3ee; border-color: rgba(34,211,238,0.35); background: rgba(34,211,238,0.12);">
+            <div class="ub-bento-icon" style="color: #a5b4fc; border-color: rgba(129,140,248,0.35); background: rgba(99,102,241,0.14);">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
             </div>
-            <h3 class="ub-bento-title">5-Image Batch + Instant .ZIP</h3>
-            <p class="ub-bento-desc">Process up to 5 images sequentially with per-file confidence scoring, review flags, and one-click `.ZIP` bundling.</p>
+            <h3 class="ub-bento-title">Flexible Multi-Photo Batching</h3>
+            <p class="ub-bento-desc">Remove individual photos from your queue, clean skipped items with one click, or open any photo in the editor without losing your progress.</p>
           </div>
         </article>
 
-        <article class="ub-bento-card">
+        <article class="ub-bento-card cm-reveal">
           <div class="ub-bento-inner">
-            <div class="ub-bento-icon" style="color: #ff4d8d; border-color: rgba(255,77,141,0.38); background: rgba(255,77,141,0.12);">
+            <div class="ub-bento-icon" style="color: #34d399; border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.12);">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </div>
-            <h3 class="ub-bento-title">Dual Pixel-Loupe Tuner</h3>
-            <p class="ub-bento-desc">Inspect raw vs. unblended corner pixels side-by-side at crisp nearest-neighbor zoom before exporting.</p>
+            <h3 class="ub-bento-title">Side-by-Side Close-Up View</h3>
+            <p class="ub-bento-desc">Check the original corner and cleaned corner zoomed in together while you nudge or drag directly on the photo.</p>
           </div>
         </article>
 
-        <article class="ub-bento-card">
+        <article class="ub-bento-card cm-reveal cm-d1">
           <div class="ub-bento-inner">
             <div class="ub-bento-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </div>
-            <h3 class="ub-bento-title">Zero Blur Math</h3>
-            <p class="ub-bento-desc">Reverses linear alpha blending mathematically—no smudged textures or AI hallucinated edges.</p>
+            <h3 class="ub-bento-title">Clean Multiple Spots</h3>
+            <p class="ub-bento-desc">Clean more than one mark on the same photo using undoable passes, or switch to Smooth Blend for solid logos.</p>
           </div>
         </article>
 
-        <article class="ub-bento-card">
+        <article class="ub-bento-card cm-reveal cm-d2">
           <div class="ub-bento-inner">
-            <div class="ub-bento-icon" style="color: #a855f7; border-color: rgba(168,85,247,0.4); background: rgba(168,85,247,0.14);">
+            <div class="ub-bento-icon" style="color: #2dd4bf; border-color: rgba(45,212,191,0.35); background: rgba(45,212,191,0.12);">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
             </div>
-            <h3 class="ub-bento-title">Adaptive Model Presets</h3>
-            <p class="ub-bento-desc">Auto-calibrated geometry profiles for Nano Banana / Imagen 3 adaptive insets and Classic fixed corners.</p>
+            <h3 class="ub-bento-title">Auto-Fits Every Size</h3>
+            <p class="ub-bento-desc">Automatically adapts to small or large watermarks across portrait, square, and wide photos with one drop.</p>
           </div>
         </article>
       </div>
     </section>
 
-    <!-- Supported Image Models & Playbook Hub -->
+    <!-- Supported Models & Playbook -->
     <section id="models-showcase" class="ub-models-section">
-      <div class="ub-section-head">
+      <div class="ub-section-head cm-reveal">
         <div>
-          <span class="ub-kicker">// 04 — IMAGE MODEL MATRIX</span>
-          <h2 class="ub-heading">Calibrated for Google's Image Stack</h2>
+          <span class="ub-kicker">Compatibility</span>
+          <h2 class="ub-heading">Made for Gemini, Imagen &amp; Custom Photos</h2>
         </div>
         <p class="ub-subcopy">
-          Pre-tuned detection profiles across conversational and studio image generators—no guesswork required.
+          Ready-to-use cleanup presets for AI-generated photos—plus easy manual positioning when a mark is somewhere else.
         </p>
       </div>
 
-      <div id="guide" class="ub-myth-banner" data-nosnippet>
+      <div id="guide" class="ub-myth-banner cm-reveal" data-nosnippet>
         <div class="ub-myth-head">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span>Myth Check: Can You Turn Off Watermarks Inside Gemini Settings or Prompts?</span>
+          <span>Good to Know: Can You Turn Off Watermarks Inside Gemini Prompts?</span>
         </div>
         <p>
-          <strong>No.</strong> Google permanently composites the 4-point sparkle mark on Imagen 3 and Nano Banana image exports—and negative prompts like <em>"no watermark"</em> are ignored. <strong>Unblendr</strong> mathematically subtracts the visible overlay locally after export without harming underlying detail.
+          <strong>No.</strong> Gemini adds its corner sparkle automatically when saving generated photos, and prompts like <em>"no watermark"</em> do not turn it off. <strong>ClearMark Studio</strong> lets you clean the saved image cleanly right afterward.
         </p>
       </div>
 
       <div class="ub-models-strip">
-        <article class="ub-model-tile">
+        <article class="ub-model-tile cm-reveal">
           <div class="ub-model-top">
-            <span class="ub-model-tag">IMAGE MODEL</span>
-            <span class="ub-model-ext">PNG·JPG·WEBP</span>
+            <span class="ub-model-tag">AI IMAGES</span>
+            <span class="ub-model-ext">PNG • JPG • WEBP</span>
           </div>
-          <h3 class="ub-model-name">Google Gemini "Nano Banana"</h3>
-          <p class="ub-model-desc">Auto-detects adaptive corner &amp; inset sparkle overlays with instant lossless PNG export.</p>
+          <h3 class="ub-model-name">Google Gemini &amp; Nano Banana</h3>
+          <p class="ub-model-desc">Finds corner sparkles automatically and lets you download clean PNG, WebP, or JPG copies immediately.</p>
         </article>
 
-        <article class="ub-model-tile">
+        <article class="ub-model-tile cm-reveal cm-d1">
           <div class="ub-model-top">
-            <span class="ub-model-tag">PHOTOREAL AI</span>
-            <span class="ub-model-ext">PNG·JPG·WEBP</span>
+            <span class="ub-model-tag">REALISTIC PHOTOS</span>
+            <span class="ub-model-ext">PNG • JPG • WEBP</span>
           </div>
-          <h3 class="ub-model-name">Google Imagen 3 Photos</h3>
-          <p class="ub-model-desc">Restores fine grain, skin detail, and foliage underneath the corner logo with zero smudge.</p>
+          <h3 class="ub-model-name">Google Imagen 3 Pictures</h3>
+          <p class="ub-model-desc">Preserves fine details, skin texture, and backgrounds behind the corner icon with zero smudging.</p>
         </article>
 
-        <article class="ub-model-tile">
+        <article class="ub-model-tile cm-reveal cm-d2">
           <div class="ub-model-top">
-            <span class="ub-model-tag">CLASSIC MASK</span>
-            <span class="ub-model-ext">PNG·JPG·WEBP</span>
+            <span class="ub-model-tag">ANY PHOTO</span>
+            <span class="ub-model-ext">4 CORNERS + BLEND</span>
           </div>
-          <h3 class="ub-model-name">Classic Corner Exports</h3>
-          <p class="ub-model-desc">Supports legacy fixed-margin Gemini corner watermarks across 48px and 96px mask sizes.</p>
+          <h3 class="ub-model-name">Cropped, Rotated &amp; Custom Marks</h3>
+          <p class="ub-model-desc">Jump to any of the 4 corners, click directly on your mark, or switch to Smooth Blend for solid stamps.</p>
         </article>
       </div>
 
-      <div class="ub-playbook-grid">
-        <div class="ub-playbook-card">
-          <h3 class="ub-pipe-title">Single-Image Live Loupe Playbook</h3>
-          <ul class="ub-playbook-list">
-            <li><span class="step-num-pill">1</span><span>Drop 1 image (PNG, JPG, or WebP) into <strong>Image Studio</strong> above.</span></li>
-            <li><span class="step-num-pill">2</span><span>Verify mask lock in the 200x200 corner loupes—tweak Alpha Gain or Offset if JPEG compression softened edges.</span></li>
-            <li><span class="step-num-pill">3</span><span>Click <strong>Unblend &amp; Download PNG</strong> to save a full-resolution lossless export.</span></li>
-          </ul>
-          <a href="#studio-dock" class="btn btn-primary" style="margin-top: auto;">Open Image Studio ↑</a>
-        </div>
-
-        <div class="ub-playbook-card">
-          <h3 class="ub-pipe-title">5-Image Batch &amp; ZIP Playbook</h3>
-          <ul class="ub-playbook-list">
-            <li><span class="step-num-pill">1</span><span>Select 2–5 images at once in the dropzone to launch the automated sequential batch queue.</span></li>
-            <li><span class="step-num-pill">2</span><span>Low-confidence images are flagged <strong>Needs Review</strong> so you can tune them individually without distortion.</span></li>
-            <li><span class="step-num-pill">3</span><span>Click <strong>Download All Clean Images (.ZIP)</strong> to bundle all restored PNGs instantly.</span></li>
-          </ul>
-          <a href="./contact.html" class="btn btn-secondary" style="margin-top: auto;">Request a Mask Preset →</a>
-        </div>
-      </div>
-
-      <div class="ub-synthid-split">
+      <div class="ub-synthid-split cm-reveal">
         <div class="ub-synthid-box">
           <h4>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>Visible Sparkle Overlay (Removed)</span>
+            <span>Visible Corner Sparkle (Removed)</span>
           </h4>
-          <p>The semi-transparent white corner logo rendered onto exported images. Unblendr mathematically removes this visual layer with zero pixel smudging.</p>
+          <p>The white corner icon added onto saved photos is gently removed so your picture looks clean and distraction-free.</p>
         </div>
         <div class="ub-synthid-box">
           <h4>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
-            <span>SynthID Provenance (Untouched)</span>
+            <span>Rest of Your Photo (Untouched)</span>
           </h4>
-          <p>DeepMind's imperceptible cryptographic signal embedded inside image pixel noise. It is invisible to viewers and unaffected by corner unblending.</p>
+          <p>ClearMark only edits the small spot you choose—everything else in your photo stays untouched at original quality.</p>
         </div>
       </div>
     </section>
@@ -634,66 +686,66 @@
     <!-- Sticky Editorial FAQ Split -->
     <section id="faq" class="ub-faq-section">
       <div class="ub-faq-grid">
-        <aside class="ub-faq-sticky">
-          <img src="./assets/genz-about-visual.jpg" alt="Prismatic crystal core representing Unblendr math engine" loading="lazy" decoding="async" />
+        <aside class="ub-faq-sticky cm-reveal">
+          <img src="./assets/genz-about-visual.jpg" alt="Clear glass lens representing ClearMark photo restoration" loading="lazy" decoding="async" />
           <div class="ub-faq-sticky-body">
-            <span class="ub-kicker">// 05 — ANSWERS</span>
-            <h2 class="ub-heading" style="font-size: 1.7rem;">No Fluff. Just Facts.</h2>
+            <span class="ub-kicker">Questions &amp; Answers</span>
+            <h2 class="ub-heading" style="font-size: 1.65rem;">Clear Answers. Zero Jargon.</h2>
             <p class="ub-subcopy" style="font-size: 0.87rem;">
-              Need a custom mask preset for a new resolution or model update? Reach out directly.
+              Need help with a different photo size or watermark style? Send us a quick message anytime.
             </p>
-            <a href="./contact.html" class="btn btn-primary" style="width: 100%;">Request a Preset →</a>
+            <a href="./contact.html" class="btn btn-primary" style="width: 100%;">Contact Us</a>
           </div>
         </aside>
 
         <div class="faq-container">
-          <details class="faq-item" open>
+          <details class="faq-item cm-reveal" open>
             <summary class="faq-question">
-              <div class="faq-q-left"><span class="faq-num">01</span><span>How does Unblendr erase logos without blurring pixels?</span></div>
+              <div class="faq-q-left"><span class="faq-num">01</span><span>How does ClearMark remove logos without blurring the background?</span></div>
               <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </summary>
             <div class="faq-answer">
-              Unblendr reverses standard linear alpha compositing using <code>Original = (Watermarked - Logo * Alpha) / (1 - Alpha)</code>. Instead of guessing textures like AI inpainting, it recovers the actual pixel values underneath.
+              ClearMark reverses the soft white transparency used in Gemini and Imagen corner sparkles, lifting the mark off so your real photo shows through cleanly instead of smearing pixels.
             </div>
           </details>
 
-          <details class="faq-item">
+          <details class="faq-item cm-reveal">
             <summary class="faq-question">
-              <div class="faq-q-left"><span class="faq-num">02</span><span>Are my images uploaded anywhere?</span></div>
+              <div class="faq-q-left"><span class="faq-num">02</span><span>What if a mark is in a different corner or isn't a white sparkle?</span></div>
               <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </summary>
             <div class="faq-answer">
-              Never. Everything runs 100% client-side in your browser using HTML5 Canvas. Your images stay strictly in local device memory.
+              Tap one of the <strong>Quick Corner</strong> buttons or click and drag directly on your photo preview to move the box anywhere. For solid logos or custom marks, switch <strong>Cleanup Style</strong> to <strong>Smooth Blend</strong> and click <strong>Apply &amp; Clean Another Spot</strong> if you want to clean more than one area.
             </div>
           </details>
 
-          <details class="faq-item">
+          <details class="faq-item cm-reveal">
             <summary class="faq-question">
-              <div class="faq-q-left"><span class="faq-num">03</span><span>Which image formats &amp; batch limits are supported?</span></div>
+              <div class="faq-q-left"><span class="faq-num">03</span><span>Are my photos uploaded to any server?</span></div>
               <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </summary>
             <div class="faq-answer">
-              PNG, JPG, and WebP images from Google Gemini, Imagen 3, and Nano Banana. Drop 1 image for live loupe tuning or 2–5 images at once for batch cleaning and `.ZIP` export.
+              Never. Everything runs right inside your web browser on your own phone or computer. Your photos are never sent anywhere.
             </div>
           </details>
 
-          <details class="faq-item">
+          <details class="faq-item cm-reveal">
             <summary class="faq-question">
-              <div class="faq-q-left"><span class="faq-num">04</span><span>Is Unblendr really free with no daily limits?</span></div>
+              <div class="faq-q-left"><span class="faq-num">04</span><span>Which photo types and batch options are supported?</span></div>
               <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </summary>
             <div class="faq-answer">
-              Yes—100% free, open-source, no accounts, no paywalls, and no secondary watermarks stamped on your exports.
+              You can open PNG, JPG, or WebP photos and save them back out as PNG, WebP, or JPEG. Drop 2 to 5 photos at once to clean them together, remove any photo from the list, or download them all in one `.ZIP` file.
             </div>
           </details>
 
-          <details class="faq-item">
+          <details class="faq-item cm-reveal">
             <summary class="faq-question">
-              <div class="faq-q-left"><span class="faq-num">05</span><span>What if a compressed JPEG leaves slight edge residue?</span></div>
+              <div class="faq-q-left"><span class="faq-num">05</span><span>What if a compressed photo leaves a faint outline?</span></div>
               <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </summary>
             <div class="faq-answer">
-              Use the live <strong>Alpha Gain</strong>, <strong>Mask Scale</strong>, and <strong>Offset X/Y</strong> sliders while watching the zoomed cleaned corner loupe to dial in a pixel-exact match before downloading.
+              Switch Cleanup Style to <strong>Extra Clean</strong>, or gently nudge <strong>Removal Strength</strong>, <strong>Area Size</strong>, and the position sliders while watching the Cleaned Close-Up box before saving.
             </div>
           </details>
         </div>
@@ -702,43 +754,42 @@
 
   </main>
 
-  <!-- Multi-Column Editorial Footer -->
+  <!-- Modern Multi-Column Footer -->
   <footer class="ub-footer">
     <div class="ub-footer-inner">
       <div class="ub-footer-grid">
         <div class="ub-footer-col">
-          <a href="./" class="ub-brand">
+          <a href="./index.html" class="ub-brand">
             <svg class="ub-brand-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <rect width="64" height="64" rx="16" fill="#0d0d18"/>
-              <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="#c8ff2e" stroke-width="2.5"/>
-              <path d="M18 20L32 12L46 20V36L32 44L18 36V20Z" fill="#22d3ee" fill-opacity="0.16" stroke="#c8ff2e" stroke-width="2.5" stroke-linejoin="round"/>
-              <path d="M22 42L44 20" stroke="#ff4d8d" stroke-width="3.5" stroke-linecap="round"/>
-              <rect x="25" y="27" width="8" height="8" rx="1.5" fill="#22d3ee"/>
+              <rect width="64" height="64" rx="16" fill="#0d1322"/>
+              <rect x="2" y="2" width="60" height="60" rx="14" stroke="#38bdf8" stroke-width="2.2"/>
+              <path d="M32 14L36.8 27.2L50 32L36.8 36.8L32 50L27.2 36.8L14 32L27.2 27.2L32 14Z" fill="#38bdf8" fill-opacity="0.22" stroke="#7dd3fc" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M19 45L45 19" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
             </svg>
             <div class="ub-brand-wordmark">
-              <span class="ub-brand-name">UNBLEND<span>R</span></span>
+              <span class="ub-brand-name">Clear<span>Mark</span></span>
             </div>
           </a>
           <p class="ub-footer-blurb">
-            Zero-blur image pixel restoration studio built for AI creators. Pure mathematical alpha unblending running 100% locally in your browser.
+            Simple, private photo watermark cleanup studio built for creators. Keeps your photos crisp with 100% in-browser editing and zero uploads.
           </p>
         </div>
 
         <div class="ub-footer-col">
-          <h4>Image Studio</h4>
+          <h4>Studio</h4>
           <ul class="ub-footer-links">
-            <li><a href="#studio-dock">Image Unblender</a></li>
-            <li><a href="#comparison">Alpha Math Proof</a></li>
-            <li><a href="#how-it-works">3-Step Workflow</a></li>
-            <li><a href="#models-showcase">Supported Image Models</a></li>
+            <li><a href="#studio-dock">Image Studio</a></li>
+            <li><a href="#comparison">Before &amp; After</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#models-showcase">Compatibility</a></li>
           </ul>
         </div>
 
         <div class="ub-footer-col">
           <h4>Resources</h4>
           <ul class="ub-footer-links">
-            <li><a href="./about.html">About Unblendr</a></li>
-            <li><a href="./contact.html">Contact &amp; Presets</a></li>
+            <li><a href="./about.html">About ClearMark</a></li>
+            <li><a href="./contact.html">Contact Us</a></li>
             <li><a href="#faq">FAQ</a></li>
             <li><a href="https://github.com/ishara-madu/gemini-watermark-remover" target="_blank" rel="noopener noreferrer">GitHub Open Source</a></li>
           </ul>
@@ -755,42 +806,22 @@
         </div>
       </div>
 
-      <div class="ub-footer-wordmark" aria-hidden="true">UNBLENDR</div>
+      <div class="ub-footer-wordmark" aria-hidden="true">CLEARMARK</div>
 
       <div class="ub-footer-bottom">
         <span>Built by <a href="https://ishara-madu.github.io/" target="_blank" rel="noopener noreferrer">Ishara M.</a></span>
-        <span>100% CLIENT-SIDE • ZERO UPLOADS • OPEN SOURCE</span>
+        <span>100% PRIVATE • NO UPLOADS • OPEN SOURCE</span>
       </div>
     </div>
   </footer>
 
+  <button type="button" id="cm-back-to-top" class="cm-back-to-top" aria-label="Back to top" title="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"/>
+    </svg>
+  </button>
+
   <script src="./main.js"></script>
-  <!-- BuyMeACoffee Widget -->
-  <script>
-    (function () {
-      function loadBMCWidget() {
-        if (window.__bmcWidgetLoaded) return;
-        window.__bmcWidgetLoaded = true;
-        var bmc = document.createElement('script');
-        bmc.setAttribute('data-name', 'BMC-Widget');
-        bmc.setAttribute('data-cfasync', 'false');
-        bmc.src = 'https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js';
-        bmc.setAttribute('data-id', 'ishara.madu');
-        bmc.setAttribute('data-description', 'Support Unblendr on Buy me a coffee!');
-        bmc.setAttribute('data-message', '');
-        bmc.setAttribute('data-color', '#c8ff2e');
-        bmc.setAttribute('data-position', 'Right');
-        bmc.setAttribute('data-x_margin', '18');
-        bmc.setAttribute('data-y_margin', '18');
-        document.body.appendChild(bmc);
-      }
-      if (document.readyState === 'complete') { setTimeout(loadBMCWidget, 2000); }
-      else { window.addEventListener('load', function () { setTimeout(loadBMCWidget, 2000); }); }
-      ['scroll', 'touchstart', 'mousemove', 'keydown'].forEach(function (e) {
-        window.addEventListener(e, loadBMCWidget, { once: true, passive: true });
-      });
-    })();
-  </script>
 </body>
 
 </html>

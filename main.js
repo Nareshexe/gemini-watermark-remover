@@ -1,32 +1,4 @@
-// ── Direct Link Configuration (Monetag) ──
-const MONETAG_DIRECT_LINK = 'https://omg10.com/4/11542046';
-const MONETAG_EXPORT_DIRECT_LINK = 'https://omg10.com/4/11584190';
-
-function handleDownloadAd() {
-  // Open Monetag Direct Link
-  if (MONETAG_DIRECT_LINK) {
-    try {
-      window.open(MONETAG_DIRECT_LINK, '_blank');
-    } catch (e) {
-      console.error('Failed to open Monetag direct link:', e);
-    }
-  }
-}
-window.handleDownloadAd = handleDownloadAd;
-
-function handleExportAd() {
-  // Open Monetag Export Direct Link
-  if (MONETAG_EXPORT_DIRECT_LINK) {
-    try {
-      window.open(MONETAG_EXPORT_DIRECT_LINK, '_blank');
-    } catch (e) {
-      console.error('Failed to open Monetag export direct link:', e);
-    }
-  }
-}
-window.handleExportAd = handleExportAd;
-
-// ── 1. Engine Core (alphaMap, blendModes, geometry, tuner) ──
+// ── 1. Engine Core (alphaMap, blendModes, geometry, smart patch, tuner) ──
 const ALPHA_THRESHOLD = 0.002;
 const MAX_ALPHA = 0.99;
 const LOGO_VALUE = 255;
@@ -185,6 +157,110 @@ function cleanFrame(bgSource, imageData, width, height, base, opts = {}) {
   return { wm, roi };
 }
 
+/**
+ * Deterministic radial surround-ring patch interpolation for solid/opaque overlays.
+ * Samples clean border pixels around `box` and blends inward with soft edge feathering.
+ */
+function applySmartPatch(imageData, box) {
+  const { width: imgW, height: imgH, data } = imageData;
+  const bx = Math.max(0, Math.min(imgW - 1, Math.round(box.x)));
+  const by = Math.max(0, Math.min(imgH - 1, Math.round(box.y)));
+  const bw = Math.max(1, Math.min(imgW - bx, Math.round(box.width)));
+  const bh = Math.max(1, Math.min(imgH - by, Math.round(box.height)));
+
+  const hasTop = by > 0;
+  const hasBottom = by + bh < imgH;
+  const hasLeft = bx > 0;
+  const hasRight = bx + bw < imgW;
+  if (!hasTop && !hasBottom && !hasLeft && !hasRight) return;
+
+  const topY = Math.max(0, by - 2);
+  const botY = Math.min(imgH - 1, by + bh + 1);
+  const leftX = Math.max(0, bx - 2);
+  const rightX = Math.min(imgW - 1, bx + bw + 1);
+
+  const origCopy = new Uint8ClampedArray(bw * bh * 4);
+  for (let row = 0; row < bh; row++) {
+    const srcStart = ((by + row) * imgW + bx) * 4;
+    origCopy.set(data.subarray(srcStart, srcStart + bw * 4), row * bw * 4);
+  }
+
+  const feather = Math.max(1, Math.min(4, Math.round(Math.min(bw, bh) * 0.08)));
+
+  for (let row = 0; row < bh; row++) {
+    const py = by + row;
+    const dTop = row + 1;
+    const dBot = bh - row;
+
+    for (let col = 0; col < bw; col++) {
+      const px = bx + col;
+      const dLeft = col + 1;
+      const dRight = bw - col;
+
+      let wSum = 0;
+      let rAcc = 0;
+      let gAcc = 0;
+      let bAcc = 0;
+
+      const addSample = (sx, sy, dist) => {
+        const w = 1 / (dist * dist + 1);
+        const idx = (sy * imgW + sx) * 4;
+        rAcc += data[idx] * w;
+        gAcc += data[idx + 1] * w;
+        bAcc += data[idx + 2] * w;
+        wSum += w;
+      };
+
+      if (hasTop) addSample(px, topY, dTop);
+      if (hasBottom) addSample(px, botY, dBot);
+      if (hasLeft) addSample(leftX, py, dLeft);
+      if (hasRight) addSample(rightX, py, dRight);
+
+      if (hasTop && hasLeft) addSample(leftX, topY, Math.hypot(dLeft, dTop));
+      if (hasTop && hasRight) addSample(rightX, topY, Math.hypot(dRight, dTop));
+      if (hasBottom && hasLeft) addSample(leftX, botY, Math.hypot(dLeft, dBot));
+      if (hasBottom && hasRight) addSample(rightX, botY, Math.hypot(dRight, dBot));
+
+      if (wSum <= 0) continue;
+
+      const edgeDist = Math.min(
+        hasTop ? row : bw,
+        hasBottom ? (bh - 1 - row) : bw,
+        hasLeft ? col : bh,
+        hasRight ? (bw - 1 - col) : bh
+      );
+      const blend = edgeDist < feather ? (edgeDist + 1) / (feather + 1) : 1;
+
+      const dstIdx = (py * imgW + px) * 4;
+      const srcIdx = (row * bw + col) * 4;
+      const pr = rAcc / wSum;
+      const pg = gAcc / wSum;
+      const pb = bAcc / wSum;
+
+      data[dstIdx] = Math.round(origCopy[srcIdx] * (1 - blend) + pr * blend);
+      data[dstIdx + 1] = Math.round(origCopy[srcIdx + 1] * (1 - blend) + pg * blend);
+      data[dstIdx + 2] = Math.round(origCopy[srcIdx + 2] * (1 - blend) + pb * blend);
+    }
+  }
+}
+
+function applyRemovalToImageData(bgSource, imageData, width, height, base, opts = {}) {
+  const wm = resolveBox(base, width, height, opts);
+  const roi = getRoi(width, height, wm);
+  const mode = opts.mode || 'alpha';
+  const gain = opts.gain ?? 1;
+
+  if (mode === 'inpaint') {
+    applySmartPatch(imageData, wm);
+  } else if (gain > 0) {
+    const effectiveGain = mode === 'deep' ? gain * 1.18 : gain;
+    const { alphas } = getAlphaTemplateData(bgSource, wm.size);
+    removeWatermark(imageData, alphas, wm, { alphaGain: effectiveGain });
+  }
+
+  return { wm, roi };
+}
+
 // Inline Base64 Reference Images (guarantees zero CORS/Tainted Canvas errors when double clicked)
 const BG_48_BASE64 = "data:image/png;base64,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";
 const BG_96_BASE64 = "data:image/png;base64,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";
@@ -225,212 +301,7 @@ class WatermarkEngine {
   }
 }
 
-// ── 3. VideoWatermarkEngine Class ──
-const VIDEO_DEFAULTS = { gain: 1.0, offsetX: -24, offsetY: -24, sizeScale: 1 };
-
-class VideoWatermarkEngine {
-  constructor(engine) {
-    this.engine = engine;
-    this._mb = null;
-  }
-
-  static async create() {
-    const engine = await WatermarkEngine.create();
-    return new VideoWatermarkEngine(engine);
-  }
-
-  static isSupported() {
-    return (
-      typeof VideoEncoder !== 'undefined' &&
-      typeof VideoDecoder !== 'undefined'
-    );
-  }
-
-  async _lib() {
-    if (!this._mb) this._mb = await import('https://cdn.jsdelivr.net/npm/mediabunny@1.52.3/+esm');
-    return this._mb;
-  }
-
-  get sparkleImage() {
-    return this.engine.bg96;
-  }
-
-  getVeoWatermark(width, height) {
-    const base = Math.min(width, height);
-    const size = Math.max(24, Math.min(Math.round(base / 15), base));
-    const margin = Math.round(base / 10);
-    return {
-      size,
-      x: Math.max(0, width - margin - size),
-      y: Math.max(0, height - margin - size),
-      width: size,
-      height: size,
-    };
-  }
-
-  previewClean(fullImageData, width, height, opts = {}) {
-    const base = this.getVeoWatermark(width, height);
-    return cleanFrame(this.engine.bg96, fullImageData, width, height, base, {
-      ...opts,
-      gain: opts.gain ?? VIDEO_DEFAULTS.gain,
-    });
-  }
-
-  async process(file, opts = {}) {
-    const onProgress = opts.onProgress || (() => { });
-    const gain = opts.gain ?? VIDEO_DEFAULTS.gain;
-
-    const mb = await this._lib();
-    const {
-      ALL_FORMATS, BlobSource, BufferTarget, CanvasSource,
-      EncodedAudioPacketSource, EncodedPacketSink, Input,
-      Mp4OutputFormat, Output, QUALITY_HIGH, VideoSampleSink, canEncodeVideo,
-    } = mb;
-
-    if (canEncodeVideo && !(await canEncodeVideo('avc'))) {
-      throw new Error(
-        'Your browser cannot encode H.264 video locally. Please try Chrome or Edge desktop.'
-      );
-    }
-
-    const originalUrl = URL.createObjectURL(file);
-    const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
-
-    const videoTrack = await input.getPrimaryVideoTrack();
-    if (!videoTrack) {
-      input.dispose?.();
-      URL.revokeObjectURL(originalUrl);
-      throw new Error('No decodable video track found.');
-    }
-
-    const width = videoTrack.displayWidth ?? videoTrack.codedWidth;
-    const height = videoTrack.displayHeight ?? videoTrack.codedHeight;
-    const duration = await input.computeDuration().catch(() => 0);
-
-    let frameRate = 30;
-    try {
-      const stats = await videoTrack.computePacketStats(120);
-      if (stats?.averagePacketRate) frameRate = Math.round(stats.averagePacketRate);
-    } catch { }
-
-    const base = opts.mode === 'gemini' ? getWatermarkInfo(width, height) : this.getVeoWatermark(width, height);
-    const wm = resolveBox(base, width, height, opts);
-    const roi = getRoi(width, height, wm);
-    const alpha = buildAlpha(this.engine.bg96, roi, wm, gain);
-    const region = { x: 0, y: 0, width: roi.width, height: roi.height };
-
-    const canvas = Object.assign(document.createElement('canvas'), { width, height });
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
-    const target = new BufferTarget();
-    const output = new Output({ format: new Mp4OutputFormat(), target });
-    const videoSource = new CanvasSource(canvas, {
-      codec: 'avc',
-      bitrate: QUALITY_HIGH,
-      keyFrameInterval: 2,
-      sizeChangeBehavior: 'passThrough',
-    });
-    output.addVideoTrack(videoSource, { frameRate });
-
-    let audioSource = null;
-    let audioTrack = null;
-    let audioDecoderConfig = null;
-    try {
-      audioTrack = await input.getPrimaryAudioTrack();
-      if (audioTrack) {
-        const audioCodec = await audioTrack.getCodec();
-        audioDecoderConfig = await audioTrack.getDecoderConfig().catch(() => null);
-        if (audioCodec && audioDecoderConfig) {
-          audioSource = new EncodedAudioPacketSource(audioCodec);
-          output.addAudioTrack(audioSource);
-        }
-      }
-    } catch {
-      audioSource = null;
-    }
-
-    await output.start();
-
-    const fallbackDur = frameRate > 0 ? 1 / frameRate : 1 / 30;
-    const sink = new VideoSampleSink(videoTrack);
-    let firstTimestamp = null;
-    let lastTimestamp = -1;
-    for await (const sample of sink.samples()) {
-      if (firstTimestamp === null) firstTimestamp = sample.timestamp;
-      let timestamp = sample.timestamp - firstTimestamp;
-      if (!(timestamp >= 0)) timestamp = 0;
-      if (timestamp <= lastTimestamp) timestamp = lastTimestamp + fallbackDur;
-      const dur = Number.isFinite(sample.duration) && sample.duration > 0 ? sample.duration : fallbackDur;
-      lastTimestamp = timestamp;
-
-      sample.draw(ctx, 0, 0, width, height);
-      sample.close();
-
-      const px = ctx.getImageData(roi.x, roi.y, roi.width, roi.height);
-      removeWatermark(px, alpha, region);
-
-      // Force GPU texture sync for WebCodecs by using ImageBitmap
-      const bmp = await createImageBitmap(px);
-      ctx.drawImage(bmp, roi.x, roi.y);
-      bmp.close();
-
-      await videoSource.add(timestamp, dur);
-      if (duration) onProgress({ progress: Math.min(0.99, timestamp / duration) });
-    }
-    videoSource.close();
-
-    if (audioSource) {
-      try {
-        const offset = firstTimestamp ?? 0;
-        const aSink = new EncodedPacketSink(audioTrack);
-        let isFirstAudio = true;
-        let lastAudioTs = -1;
-        for await (const packet of aSink.packets()) {
-          let newTs = packet.timestamp - offset;
-          if (newTs < 0) continue;
-          if (newTs <= lastAudioTs) newTs = lastAudioTs + 1e-6;
-          lastAudioTs = newTs;
-          let outPacket = packet;
-          if (newTs !== packet.timestamp && typeof packet.clone === 'function') {
-            outPacket = packet.clone({ timestamp: newTs });
-          }
-          await audioSource.add(
-            outPacket,
-            isFirstAudio && audioDecoderConfig ? { decoderConfig: audioDecoderConfig } : undefined
-          );
-          isFirstAudio = false;
-        }
-      } catch (e) {
-        console.warn('Audio passthrough failed.', e);
-      } finally {
-        audioSource.close();
-      }
-    }
-
-    await output.finalize();
-    input.dispose?.();
-
-    if (!target.buffer) {
-      URL.revokeObjectURL(originalUrl);
-      throw new Error('Video export produced no output.');
-    }
-
-    const blob = new Blob([target.buffer], { type: 'video/mp4' });
-    onProgress({ progress: 1 });
-
-    return {
-      blob,
-      url: URL.createObjectURL(blob),
-      originalUrl,
-      ext: 'mp4',
-      mime: 'video/mp4',
-      width,
-      height,
-    };
-  }
-}
-
-// ── 3.5. ZIP Archive Builder (ZIP32 Store Mode) ──
+// ── 3. ZIP Archive Builder (ZIP32 Store Mode) ──
 const ZIP_MAX_TOTAL_BYTES = 150 * 1024 * 1024;      // 150 MB safe browser limit (default)
 const ZIP_MAX_SINGLE_FILE_BYTES = 50 * 1024 * 1024;  // 50 MB safe single file limit (default)
 const ZIP32_LIMIT = 0xFFFFFFFF;                      // 4,294,967,295 bytes (values >= ZIP32_LIMIT require ZIP64)
@@ -485,7 +356,7 @@ function getDosDateTime(date = new Date()) {
  * @param {Set<string>} usedNamesSet
  * @returns {string} Unique sanitized filename
  */
-function generateUniqueCleanName(rawName, usedNamesSet) {
+function generateUniqueCleanName(rawName, usedNamesSet, ext = 'png') {
   let name = (typeof rawName === 'string' ? rawName : '').trim();
   if (!name) name = 'image';
 
@@ -495,11 +366,15 @@ function generateUniqueCleanName(rawName, usedNamesSet) {
   name = name.replace(/\.[^/.]+$/, '').trim();
   if (!name || name === '.' || name === '..') name = 'image';
 
+  const safeExt = (typeof ext === 'string' && /^[a-z0-9]+$/i.test(ext.trim()))
+    ? ext.trim().toLowerCase()
+    : 'png';
+
   const baseName = name.startsWith('clean_') ? name : `clean_${name}`;
-  let candidate = `${baseName}.png`;
+  let candidate = `${baseName}.${safeExt}`;
   let counter = 2;
   while (usedNamesSet.has(candidate.toLowerCase())) {
-    candidate = `${baseName}_${counter}.png`;
+    candidate = `${baseName}_${counter}.${safeExt}`;
     counter++;
   }
   usedNamesSet.add(candidate.toLowerCase());
@@ -722,24 +597,12 @@ if (typeof window !== 'undefined') {
   window.generateUniqueCleanName = generateUniqueCleanName;
   window.createZipArchiveBlob = createZipArchiveBlob;
   window.WatermarkEngine = WatermarkEngine;
-  window.VideoWatermarkEngine = VideoWatermarkEngine;
+  window.applySmartPatch = applySmartPatch;
+  window.applyRemovalToImageData = applyRemovalToImageData;
 }
 
 // ── 4. App Controller & Event Handlers ──
-let currentTab = 'image';
 let watermarkEngine = null;
-let videoEngine = null;
-
-const IMG_PRESETS = {
-  new: { gain: 0.6, offsetX: -128, offsetY: -128, sizeScale: 1 },
-  classic: { gain: 1, offsetX: 0, offsetY: 0, sizeScale: 1 }
-};
-
-const VIDEO_PRESETS = {
-  veo: { gain: 0.6, offsetX: -24, offsetY: -24, sizeScale: 1 },
-  corner: { gain: 0.6, offsetX: 0, offsetY: 0, sizeScale: 1 },
-  sparkle: { gain: 0.6, offsetX: 0, offsetY: 0, sizeScale: 1 }
-};
 
 function getAdaptiveImagePreset(presetKey, width = 1536, height = 1536) {
   if (presetKey === 'classic') {
@@ -748,39 +611,6 @@ function getAdaptiveImagePreset(presetKey, width = 1536, height = 1536) {
   const minDim = Math.min(width, height || width);
   const scaleRatio = Math.max(0.25, Math.min(1.5, minDim / 1536));
   const adaptiveOffset = Math.round(-128 * scaleRatio);
-  return {
-    gain: 0.6,
-    offsetX: adaptiveOffset,
-    offsetY: adaptiveOffset,
-    sizeScale: 1.0
-  };
-}
-
-function getAdaptiveVideoPreset(presetKey, width = 720, height = 720) {
-  if (presetKey === 'corner') {
-    return { gain: 0.6, offsetX: 0, offsetY: 0, sizeScale: 1.0 };
-  }
-  if (presetKey === 'sparkle') {
-    const minDim = Math.min(width, height || width);
-    const m = Math.max(16, Math.round(192 * (minDim / 1536)));
-    const s = Math.max(24, Math.round(96 * (minDim / 1536)));
-    const baseDim = Math.min(width, height);
-    const veoBase = {
-      size: Math.max(24, Math.min(Math.round(baseDim / 15), baseDim)),
-      margin: Math.round(baseDim / 10),
-    };
-    const baseX = Math.max(0, width - veoBase.margin - veoBase.size);
-    const baseY = Math.max(0, height - veoBase.margin - veoBase.size);
-    return {
-      gain: 0.6,
-      offsetX: Math.max(0, width - m - s) - baseX,
-      offsetY: Math.max(0, height - m - s) - baseY,
-      sizeScale: 1.0
-    };
-  }
-  const minDim = Math.min(width, height || width);
-  const scaleRatio = Math.max(0.3, Math.min(1.5, minDim / 720));
-  const adaptiveOffset = Math.round(-24 * scaleRatio);
   return {
     gain: 0.6,
     offsetX: adaptiveOffset,
@@ -1164,148 +994,34 @@ async function detectWatermarkCandidateAsync(imageData, width, height, bgSource,
   return buildFallbackDetectionResult(ctx.baseRatio, bestScore);
 }
 
-function detectVideoWatermarkCandidate(imageData, width, height, bgImg) {
-  const baseDim = Math.min(width, height);
-  const veoBase = {
-    size: Math.max(24, Math.min(Math.round(baseDim / 15), baseDim)),
-    margin: Math.round(baseDim / 10),
+function initWipeStage(stageEl) {
+  if (!stageEl) return;
+  const range = stageEl.querySelector('.cm-wipe-range');
+  const afterLayer = stageEl.querySelector('.cm-wipe-after');
+  const divider = stageEl.querySelector('.cm-wipe-divider');
+  const handle = stageEl.querySelector('.cm-wipe-handle');
+  if (!range || !afterLayer) return;
+
+  const update = (val) => {
+    const pct = Math.max(0, Math.min(100, Number(val)));
+    afterLayer.style.clipPath = `inset(0 0 0 ${pct}%)`;
+    if (divider) divider.style.left = `${pct}%`;
+    if (handle) handle.style.left = `${pct}%`;
   };
 
-  const layoutFamilies = [
-    // 1. Gemini Omni & Google Flow Adaptive Inset
-    {
-      presetKey: 'veo',
-      name: 'Gemini Omni & Google Flow (Adaptive Inset)',
-      baseSize: veoBase.size,
-      calcPos: (s) => {
-        const adaptiveOffset = Math.round(-24 * (baseDim / 720));
-        const baseX = Math.max(0, width - veoBase.margin - veoBase.size);
-        const baseY = Math.max(0, height - veoBase.margin - veoBase.size);
-        return {
-          x: Math.max(0, Math.min(width - s, baseX + adaptiveOffset)),
-          y: Math.max(0, Math.min(height - s, baseY + adaptiveOffset))
-        };
-      },
-      gain: 0.6,
-      prior: 1.06
-    },
-    // 2. Veo Classic Corner
-    {
-      presetKey: 'corner',
-      name: 'Gemini Veo & Flow (Corner)',
-      baseSize: veoBase.size,
-      calcPos: (s) => {
-        const baseX = Math.max(0, width - veoBase.margin - veoBase.size);
-        const baseY = Math.max(0, height - veoBase.margin - veoBase.size);
-        return {
-          x: Math.max(0, Math.min(width - s, baseX)),
-          y: Math.max(0, Math.min(height - s, baseY))
-        };
-      },
-      gain: 0.6,
-      prior: 1.02
-    },
-    // 3. Gemini Sparkle Image-style on Video
-    {
-      presetKey: 'sparkle',
-      name: 'Gemini Sparkle (Standard Video)',
-      baseSize: Math.max(24, Math.round(96 * (baseDim / 1536))),
-      calcPos: (s) => {
-        const m = Math.max(16, Math.round(192 * (baseDim / 1536)));
-        return {
-          x: Math.max(0, width - m - s),
-          y: Math.max(0, height - m - s)
-        };
-      },
-      gain: 0.6,
-      prior: 1.01
-    }
-  ];
+  range.addEventListener('input', (e) => update(e.target.value));
+  update(range.value || 50);
+}
 
-  const scalePyramid = [0.65, 0.85, 1.00, 1.20, 1.45];
-
-  let bestMatch = null;
-  let bestScore = -1;
-
-  for (const layout of layoutFamilies) {
-    for (const scale of scalePyramid) {
-      const s = Math.max(16, Math.min(Math.round(layout.baseSize * scale), Math.min(width, height) - 8));
-      const pos = layout.calcPos(s);
-      const { score } = evaluateCandidateMatch(imageData, width, height, bgImg, { x: pos.x, y: pos.y, size: s });
-      const weightedScore = score * (layout.prior || 1.0);
-
-      if (weightedScore > bestScore) {
-        bestScore = weightedScore;
-        bestMatch = {
-          layout,
-          size: s,
-          scale,
-          x: pos.x,
-          y: pos.y,
-          score: weightedScore
-        };
-      }
-    }
-  }
-
-  const baseX = Math.max(0, width - veoBase.margin - veoBase.size);
-  const baseY = Math.max(0, height - veoBase.margin - veoBase.size);
-
-  if (bestMatch && bestMatch.score > 0.05) {
-    let refinedX = bestMatch.x;
-    let refinedY = bestMatch.y;
-    let refinedSize = bestMatch.size;
-    let refinedScore = bestMatch.score;
-
-    const fineSizes = [
-      Math.max(16, Math.round(bestMatch.size * 0.92)),
-      bestMatch.size,
-      Math.min(Math.min(width, height) - 8, Math.round(bestMatch.size * 1.08))
-    ];
-    const uniqueSizes = [...new Set(fineSizes)];
-
-    for (const testSize of uniqueSizes) {
-      for (let dy = -16; dy <= 16; dy += 4) {
-        for (let dx = -16; dx <= 16; dx += 4) {
-          const testX = Math.max(0, Math.min(width - testSize, bestMatch.x + dx));
-          const testY = Math.max(0, Math.min(height - testSize, bestMatch.y + dy));
-          const { score } = evaluateCandidateMatch(imageData, width, height, bgImg, { x: testX, y: testY, size: testSize });
-          const weightedScore = score * (bestMatch.layout.prior || 1.0);
-
-          if (weightedScore > refinedScore) {
-            refinedScore = weightedScore;
-            refinedX = testX;
-            refinedY = testY;
-            refinedSize = testSize;
-          }
-        }
-      }
-    }
-
-    const calculatedScale = Math.round((refinedSize / veoBase.size) * 100) / 100;
-
-    return {
-      matchFound: refinedScore >= 0.08,
-      score: Math.min(1.0, refinedScore),
-      name: `${bestMatch.layout.name} (${refinedSize}px)`,
-      offsetX: refinedX - baseX,
-      offsetY: refinedY - baseY,
-      sizeScale: Math.max(0.5, Math.min(2.5, calculatedScale)),
-      gain: bestMatch.layout.gain || 0.6,
-    };
-  }
-
-  const fallbackOffset = Math.round(-24 * (baseDim / 720));
-  return {
-    matchFound: false,
-    score: bestScore > 0 ? bestScore : 0,
-    presetKey: 'veo',
-    name: 'Gemini Omni & Google Flow (Adaptive Inset)',
-    offsetX: fallbackOffset,
-    offsetY: fallbackOffset,
-    sizeScale: 1.0,
-    gain: 0.6,
-  };
+function dismissBootLoader() {
+  const bootEl = document.getElementById('app-boot-loader');
+  if (!bootEl) return;
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      bootEl.classList.add('is-ready');
+      setTimeout(() => bootEl.classList.add('hidden'), 360);
+    }, 180);
+  });
 }
 
 function smoothScrollTo(element, offset = 75) {
@@ -1321,8 +1037,226 @@ function smoothScrollTo(element, offset = 75) {
   }, 100);
 }
 
+function initScrollAndNavAnimations() {
+  // Ensure scroll progress bar exists across all pages
+  let progressEl = document.getElementById('cm-scroll-progress');
+  if (!progressEl) {
+    progressEl = document.createElement('div');
+    progressEl.id = 'cm-scroll-progress';
+    progressEl.className = 'cm-scroll-progress';
+    progressEl.setAttribute('aria-hidden', 'true');
+    document.body.prepend(progressEl);
+  }
+
+  // Ensure back-to-top button exists across all pages
+  let backToTopBtn = document.getElementById('cm-back-to-top');
+  if (!backToTopBtn) {
+    backToTopBtn = document.createElement('button');
+    backToTopBtn.type = 'button';
+    backToTopBtn.id = 'cm-back-to-top';
+    backToTopBtn.className = 'cm-back-to-top';
+    backToTopBtn.setAttribute('aria-label', 'Back to top');
+    backToTopBtn.title = 'Back to top';
+    backToTopBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>';
+    document.body.appendChild(backToTopBtn);
+  }
+
+  backToTopBtn.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  });
+
+  // Auto-apply reveal classes to secondary page cards so every page animates smoothly
+  document.querySelectorAll('.ub-page-banner, .content-article-card, .contact-form-container, .contact-sidebar, .about-feature-card').forEach((el) => {
+    if (!el.classList.contains('cm-reveal')) {
+      el.classList.add('cm-reveal');
+    }
+  });
+
+  const revealEls = Array.from(document.querySelectorAll('.cm-reveal'));
+  document.body.classList.add('cm-anim-ready');
+
+  const revealVisibleNow = () => {
+    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    revealEls.forEach((el) => {
+      if (el.classList.contains('is-visible')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= vh * 0.94) {
+        el.classList.add('is-visible');
+      }
+    });
+  };
+
+  if (typeof IntersectionObserver !== 'function') {
+    revealEls.forEach((el) => el.classList.add('is-visible'));
+  } else {
+    revealVisibleNow();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+    revealEls.forEach((el) => {
+      if (!el.classList.contains('is-visible')) {
+        observer.observe(el);
+      }
+    });
+  }
+
+  // Before / After wipe sweep animation when user scrolls to comparison section
+  const compareSection = document.getElementById('comparison');
+  const compareRange = document.getElementById('hero-compare-range');
+  let compareSwept = false;
+  let userTouchedCompare = false;
+  let isProgrammaticSweep = false;
+  if (compareRange) {
+    compareRange.addEventListener('pointerdown', () => { userTouchedCompare = true; }, { passive: true });
+    compareRange.addEventListener('input', () => {
+      if (!isProgrammaticSweep) userTouchedCompare = true;
+    }, { passive: true });
+  }
+
+  const triggerCompareSweep = () => {
+    if (compareSwept || userTouchedCompare || !compareSection || !compareRange) return;
+    const rect = compareSection.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    if (rect.top <= vh * 0.8 && rect.bottom >= 80) {
+      compareSwept = true;
+      const startTime = performance.now();
+      const duration = 1200;
+      const step = (now) => {
+        if (userTouchedCompare) return;
+        const t = Math.min(1, (now - startTime) / duration);
+        // Smooth sweep across the corner sparkle: 96% -> 72% -> 89%
+        let val;
+        if (t < 0.48) {
+          const k = t / 0.48;
+          val = 96 - 24 * (1 - Math.pow(1 - k, 3));
+        } else {
+          const k = (t - 0.48) / 0.52;
+          val = 72 + 17 * (1 - Math.pow(1 - k, 3));
+        }
+        compareRange.value = String(Math.round(val));
+        isProgrammaticSweep = true;
+        compareRange.dispatchEvent(new Event('input'));
+        isProgrammaticSweep = false;
+        if (t < 1) {
+          requestAnimationFrame(step);
+        }
+      };
+      requestAnimationFrame(step);
+    }
+  };
+
+  // Sticky header elevation + subtle hero parallax + scrollspy + progress bar
+  const headerEl = document.querySelector('.ub-header');
+  const navRailLinks = Array.from(document.querySelectorAll('.ub-nav-rail a[href^="#"]'));
+  const trackedSections = navRailLinks
+    .map((link) => {
+      const id = (link.getAttribute('href') || '').slice(1);
+      const sec = id ? document.getElementById(id) : null;
+      return sec ? { id, sec, link } : null;
+    })
+    .filter(Boolean);
+
+  const updateOnScroll = () => {
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+    const docHeight = Math.max(
+      0,
+      (document.documentElement.scrollHeight || 0) - (window.innerHeight || document.documentElement.clientHeight || 0)
+    );
+    const ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+    progressEl.style.transform = `scaleX(${ratio})`;
+    backToTopBtn.classList.toggle('is-visible', scrollTop > 360);
+    if (headerEl) {
+      headerEl.classList.toggle('is-scrolled', scrollTop > 24);
+    }
+
+    // Subtle hero depth parallax during the top 650px of scroll
+    const heroProgress = Math.min(1, Math.max(0, scrollTop / 650));
+    document.documentElement.style.setProperty('--cm-hero-shift', `${(heroProgress * 18).toFixed(1)}px`);
+    document.documentElement.style.setProperty('--cm-hero-shift-rev', `${(-heroProgress * 22).toFixed(1)}px`);
+
+    revealVisibleNow();
+    triggerCompareSweep();
+
+    if (trackedSections.length > 0) {
+      let currentId = trackedSections[0].id;
+      const probeY = scrollTop + 160;
+      if (docHeight > 0 && scrollTop >= docHeight - 60) {
+        currentId = trackedSections[trackedSections.length - 1].id;
+      } else {
+        for (const item of trackedSections) {
+          if (item.sec.offsetTop <= probeY) {
+            currentId = item.id;
+          }
+        }
+      }
+      navRailLinks.forEach((lnk) => {
+        const href = lnk.getAttribute('href') || '';
+        lnk.classList.toggle('active', href === `#${currentId}`);
+      });
+    }
+  };
+
+  let scrollTicking = false;
+  window.addEventListener('scroll', () => {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(() => {
+      updateOnScroll();
+      scrollTicking = false;
+    });
+  }, { passive: true });
+  updateOnScroll();
+
+  // Smooth cross-page navigation transitions (compatible with both HTTP and file://)
+  window.addEventListener('pageshow', () => {
+    document.body.classList.remove('cm-page-leaving');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!anchor) return;
+    const rawHref = (anchor.getAttribute('href') || '').trim();
+    if (
+      !rawHref ||
+      rawHref.startsWith('#') ||
+      rawHref.startsWith('mailto:') ||
+      rawHref.startsWith('tel:') ||
+      rawHref.startsWith('javascript:') ||
+      anchor.hasAttribute('download') ||
+      anchor.target === '_blank'
+    ) {
+      return;
+    }
+    if (/^https?:\/\//i.test(rawHref) && anchor.origin !== window.location.origin) {
+      return;
+    }
+    // Same-document hash-only change
+    if (anchor.pathname === window.location.pathname && anchor.hash) {
+      return;
+    }
+    e.preventDefault();
+    document.body.classList.add('cm-page-leaving');
+    setTimeout(() => {
+      window.location.href = anchor.href;
+    }, 155);
+  });
+}
+
 function init() {
+  initScrollAndNavAnimations();
+  initWipeStage(document.getElementById('hero-compare-stage'));
   initImageRemover();
+  dismissBootLoader();
 }
 
 if (document.readyState === 'loading') {
@@ -1331,103 +1265,29 @@ if (document.readyState === 'loading') {
   init();
 }
 
-function initTabs() {
-  const tabImage = document.getElementById('tab-image');
-  const tabVideo = document.getElementById('tab-video');
-  const panelImage = document.getElementById('panel-image');
-  const panelVideo = document.getElementById('panel-video');
-
-  if (!tabImage || !tabVideo || !panelImage || !panelVideo) return;
-
-  function switchTab(target, updateHash = false) {
-    if (target === 'image') {
-      currentTab = 'image';
-      try { sessionStorage.setItem('activeTab', 'image'); } catch (e) { }
-      tabImage.classList.add('active');
-      tabVideo.classList.remove('active');
-      panelImage.style.display = 'block';
-      panelVideo.style.display = 'none';
-      panelImage.classList.remove('hidden');
-      panelVideo.classList.add('hidden');
-      if (updateHash && window.location.hash.toLowerCase().includes('video')) {
-        try {
-          history.replaceState(null, '', window.location.pathname + window.location.search);
-        } catch (e) { }
-      }
-    } else {
-      currentTab = 'video';
-      try { sessionStorage.setItem('activeTab', 'video'); } catch (e) { }
-      tabVideo.classList.add('active');
-      tabImage.classList.remove('active');
-      panelVideo.style.display = 'block';
-      panelImage.style.display = 'none';
-      panelVideo.classList.remove('hidden');
-      panelImage.classList.add('hidden');
-      if (updateHash) {
-        try {
-          history.replaceState(null, '', window.location.pathname + window.location.search + '#video');
-        } catch (e) { }
-      }
-    }
-  }
-
-  tabImage.onclick = (e) => {
-    e.preventDefault();
-    switchTab('image', true);
-  };
-
-  tabVideo.onclick = (e) => {
-    e.preventDefault();
-    switchTab('video', true);
-  };
-
-  // Deep-link check for video intent (from search engines or internal links)
-  function checkUrlIntent() {
-    const hash = (window.location.hash || '').toLowerCase();
-    const urlParams = new URLSearchParams(window.location.search);
-    const param = (urlParams.get('tab') || urlParams.get('type') || '').toLowerCase();
-
-    if (hash === '#video' || hash === '#panel-video' || param === 'video') {
-      switchTab('video');
-      return true;
-    }
-    return false;
-  }
-
-  if (!checkUrlIntent()) {
-    try {
-      const savedTab = sessionStorage.getItem('activeTab');
-      if (savedTab === 'video') {
-        switchTab('video');
-      } else if (savedTab === 'image') {
-        switchTab('image');
-      }
-    } catch (e) { }
-  }
-
-  window.addEventListener('hashchange', () => {
-    checkUrlIntent();
-  });
-
-  // Attach click listeners to any links pointing to video tab
-  document.querySelectorAll('a[href="#panel-video"], a[href="#video"]').forEach(link => {
-    link.addEventListener('click', () => {
-      switchTab('video', true);
-    });
-  });
-
-  // Attach click listeners to any links pointing to image tab
-  document.querySelectorAll('a[href="#panel-image"], a[href="#image"]').forEach(link => {
-    link.addEventListener('click', () => {
-      switchTab('image', true);
-    });
-  });
-}
-
 function initImageRemover() {
+  const SVG_ICONS = {
+    scan: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>',
+    info: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+    image: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+    clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    warn: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    sliders: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+    sparkle: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>',
+    trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
+  };
+
   const dropzone = document.getElementById('img-dropzone');
   const fileInput = document.getElementById('img-input');
   const resultsArea = document.getElementById('img-results');
+
+  const studioLoadingEl = document.getElementById('studio-loading-screen');
+  const studioLoadingTitle = document.getElementById('studio-loading-title');
+  const studioLoadingSub = document.getElementById('studio-loading-sub');
+  const studioLoadingSteps = document.getElementById('studio-loading-steps');
 
   const tunerContainer = document.getElementById('img-tuner-container');
   const mainCanvas = document.getElementById('img-main-canvas');
@@ -1438,6 +1298,7 @@ function initImageRemover() {
   const sliderScale = document.getElementById('slider-img-scale');
   const sliderOffsetX = document.getElementById('slider-img-offset-x');
   const sliderOffsetY = document.getElementById('slider-img-offset-y');
+  const gainGroup = document.getElementById('group-img-gain');
 
   const lblGain = document.getElementById('lbl-img-gain');
   const lblScale = document.getElementById('lbl-img-scale');
@@ -1446,6 +1307,15 @@ function initImageRemover() {
 
   const btnResetSliders = document.getElementById('btn-img-reset-sliders');
   const btnExport = document.getElementById('btn-img-export');
+  const btnClearImage = document.getElementById('btn-img-clear');
+  const btnBackToBatch = document.getElementById('btn-back-to-batch');
+  const btnApplyPass = document.getElementById('btn-img-apply-pass');
+  const btnUndoPass = document.getElementById('btn-img-undo-pass');
+  const passCountPill = document.getElementById('img-pass-count');
+  const exportFormatSelect = document.getElementById('select-export-format');
+
+  const modeButtons = document.querySelectorAll('[data-remove-mode]');
+  const cornerButtons = document.querySelectorAll('[data-corner]');
 
   // ── Batch UI Elements ──
   const batchContainer = document.getElementById('img-batch-container');
@@ -1453,7 +1323,6 @@ function initImageRemover() {
   const batchProgressCount = document.getElementById('batch-progress-count');
   const batchProgressBar = document.getElementById('batch-progress-bar');
   const batchItemsList = document.getElementById('batch-items-list');
-  const batchActionsBar = document.getElementById('batch-actions-bar');
   const btnBatchDownloadZip = document.getElementById('btn-batch-download-zip');
   const btnBatchReset = document.getElementById('btn-batch-reset');
   const batchAlert = document.getElementById('img-batch-alert');
@@ -1463,13 +1332,36 @@ function initImageRemover() {
 
   let currentFile = null;
   let currentPreviewFrame = null;
+  let originalFrameData = null;
   let currentBase = null;
   let currentOriginalBitmap = null;
   let currentDetected = null;
   let isProcessing = false;
   let isExporting = false;
   let tunerRoiCanvas = null;
+  let openedFromBatch = false;
+  const passHistory = [];
   const activeSingleObjectUrls = new Set();
+
+  function showStudioLoader(title, sub, activeStep = 'decode') {
+    if (!studioLoadingEl) return;
+    if (studioLoadingTitle) studioLoadingTitle.textContent = title;
+    if (studioLoadingSub) studioLoadingSub.textContent = sub;
+    if (studioLoadingSteps) {
+      const order = ['decode', 'detect', 'render'];
+      const activeIdx = order.indexOf(activeStep);
+      studioLoadingSteps.querySelectorAll('.studio-step-pill').forEach((pill) => {
+        const idx = order.indexOf(pill.dataset.step);
+        pill.classList.toggle('done', idx >= 0 && idx < activeIdx);
+        pill.classList.toggle('active', idx === activeIdx);
+      });
+    }
+    studioLoadingEl.classList.remove('hidden');
+  }
+
+  function hideStudioLoader() {
+    if (studioLoadingEl) studioLoadingEl.classList.add('hidden');
+  }
 
   function revokeSingleObjectUrls() {
     activeSingleObjectUrls.forEach(url => {
@@ -1488,15 +1380,26 @@ function initImageRemover() {
       currentPreviewFrame.imageData = null;
       currentPreviewFrame = null;
     }
+    originalFrameData = null;
+    passHistory.length = 0;
     if (tunerRoiCanvas) {
       tunerRoiCanvas.width = 0;
       tunerRoiCanvas.height = 0;
     }
+    updatePassControls();
   }
 
   window.addEventListener('pagehide', releaseSinglePreviewMemory);
 
-  const currentSettings = { gain: 0.6, offsetX: -128, offsetY: -128, sizeScale: 1 };
+  const currentSettings = {
+    gain: 0.6,
+    offsetX: -128,
+    offsetY: -128,
+    sizeScale: 1,
+    mode: 'alpha',
+    corner: 'br',
+    presetKey: 'new'
+  };
 
   let loaderEl = dropzone.querySelector('.dropzone-loader');
 
@@ -1509,8 +1412,8 @@ function initImageRemover() {
         loaderEl.className = 'dropzone-loader';
         loaderEl.innerHTML = `
           <div class="dropzone-spinner"></div>
-          <p class="dropzone-title text-indigo-600"></p>
-          <p class="dropzone-sub">Please wait, analyzing watermark...</p>
+          <p class="dropzone-title"></p>
+          <p class="dropzone-sub">Running local pixel analysis...</p>
         `;
         dropzone.appendChild(loaderEl);
       }
@@ -1536,11 +1439,34 @@ function initImageRemover() {
     }
   }
 
+  function updatePassControls() {
+    const count = passHistory.length;
+    if (passCountPill) {
+      passCountPill.textContent = `${count} ${count === 1 ? 'Pass' : 'Passes'} Applied`;
+    }
+    if (btnUndoPass) {
+      btnUndoPass.disabled = count === 0;
+    }
+  }
+
   function updateSliderLabels() {
     if (lblGain) lblGain.textContent = `${currentSettings.gain.toFixed(2)}x`;
     if (lblScale) lblScale.textContent = `${currentSettings.sizeScale.toFixed(2)}x`;
     if (lblOffsetX) lblOffsetX.textContent = `${currentSettings.offsetX}px`;
     if (lblOffsetY) lblOffsetY.textContent = `${currentSettings.offsetY}px`;
+  }
+
+  function syncOffsetSliderBounds(w, h) {
+    if (sliderOffsetX) {
+      sliderOffsetX.min = String(-w);
+      sliderOffsetX.max = String(w);
+      sliderOffsetX.value = String(currentSettings.offsetX);
+    }
+    if (sliderOffsetY) {
+      sliderOffsetY.min = String(-h);
+      sliderOffsetY.max = String(h);
+      sliderOffsetY.value = String(currentSettings.offsetY);
+    }
   }
 
   function updateDetectBadge() {
@@ -1549,16 +1475,60 @@ function initImageRemover() {
     if (currentDetected) {
       if (currentDetected.matchFound) {
         badgeEl.className = 'detect-badge';
-        badgeEl.innerHTML = `<iconify-icon icon="ph:scan" width="16" style="color: #c8ff2e;"></iconify-icon> <span>Auto-Detected: <strong>${currentDetected.name}</strong> (${Math.round(currentDetected.score * 100)}% match)</span>`;
+        badgeEl.innerHTML = `${SVG_ICONS.scan} <span>Watermark detected (${Math.round(currentDetected.score * 100)}% confidence) — ready to clean</span>`;
         badgeEl.classList.remove('hidden');
       } else {
         badgeEl.className = 'detect-badge warning';
-        badgeEl.innerHTML = `<iconify-icon icon="ph:info" width="16" style="color: #fbbf24;"></iconify-icon> <span>Standard Preset Applied (${currentDetected.name})</span>`;
+        badgeEl.innerHTML = `${SVG_ICONS.info} <span>Custom mode ready — click anywhere or pick a corner to clean</span>`;
         badgeEl.classList.remove('hidden');
       }
     } else {
       badgeEl.classList.add('hidden');
     }
+  }
+
+  function setRemovalMode(mode) {
+    currentSettings.mode = mode || 'alpha';
+    modeButtons.forEach(b => b.classList.toggle('active', b.dataset.removeMode === currentSettings.mode));
+    if (gainGroup) {
+      gainGroup.classList.toggle('is-dimmed', currentSettings.mode === 'inpaint');
+    }
+    renderTuner();
+  }
+
+  function snapToCorner(corner) {
+    if (!currentPreviewFrame || !currentBase) return;
+    const { width: w, height: h } = currentPreviewFrame;
+    const minDim = Math.min(w, h);
+    const ratio = minDim / 1536;
+    const wmSize = Math.max(8, Math.min(Math.round(currentBase.size * (currentSettings.sizeScale || 1)), minDim));
+    const margin = currentSettings.presetKey === 'classic'
+      ? Math.max(8, Math.round(64 * ratio))
+      : Math.max(8, Math.round(192 * ratio));
+
+    let tx = currentBase.x;
+    let ty = currentBase.y;
+    if (corner === 'br') {
+      tx = Math.max(0, w - margin - wmSize);
+      ty = Math.max(0, h - margin - wmSize);
+    } else if (corner === 'bl') {
+      tx = Math.min(w - wmSize, margin);
+      ty = Math.max(0, h - margin - wmSize);
+    } else if (corner === 'tr') {
+      tx = Math.max(0, w - margin - wmSize);
+      ty = Math.min(h - wmSize, margin);
+    } else if (corner === 'tl') {
+      tx = Math.min(w - wmSize, margin);
+      ty = Math.min(h - wmSize, margin);
+    }
+
+    currentSettings.corner = corner;
+    currentSettings.offsetX = Math.round(tx - currentBase.x);
+    currentSettings.offsetY = Math.round(ty - currentBase.y);
+    cornerButtons.forEach(b => b.classList.toggle('active', b.dataset.corner === corner));
+    syncOffsetSliderBounds(w, h);
+    updateSliderLabels();
+    renderTuner();
   }
 
   function applyAutoSettings() {
@@ -1571,24 +1541,17 @@ function initImageRemover() {
         gain: currentDetected.gain,
         offsetX: currentDetected.offsetX,
         offsetY: currentDetected.offsetY,
-        sizeScale: currentDetected.sizeScale
+        sizeScale: currentDetected.sizeScale,
+        presetKey: currentDetected.presetKey || 'new'
       };
     } else {
-      p = getAdaptiveImagePreset('new', w, h);
+      const preset = getAdaptiveImagePreset('new', w, h);
+      p = { ...preset, presetKey: 'new' };
     }
-    Object.assign(currentSettings, p);
+    Object.assign(currentSettings, p, { mode: 'alpha', corner: 'br' });
 
-    if (sliderOffsetX) {
-      sliderOffsetX.min = -Math.round(w * 0.45);
-      sliderOffsetX.max = Math.round(w * 0.2);
-      sliderOffsetX.value = currentSettings.offsetX;
-    }
-    if (sliderOffsetY) {
-      sliderOffsetY.min = -Math.round(h * 0.45);
-      sliderOffsetY.max = Math.round(h * 0.2);
-      sliderOffsetY.value = currentSettings.offsetY;
-    }
-    if (sliderGain) sliderGain.value = currentSettings.gain;
+    syncOffsetSliderBounds(w, h);
+    if (sliderGain) sliderGain.value = String(currentSettings.gain);
     if (sliderScale) {
       sliderScale.min = String(Math.min(0.5, Math.floor(currentSettings.sizeScale * 20) / 20));
       sliderScale.max = String(Math.max(2.0, Math.ceil(currentSettings.sizeScale * 20) / 20));
@@ -1596,15 +1559,26 @@ function initImageRemover() {
       sliderScale.value = String(currentSettings.sizeScale);
     }
 
-    const activeKey = (currentDetected && currentDetected.presetKey) || 'new';
     document.querySelectorAll('#panel-image .btn-preset').forEach(b => {
-      b.classList.toggle('active', b.dataset.preset === activeKey);
+      b.classList.toggle('active', b.dataset.preset === currentSettings.presetKey);
     });
+    modeButtons.forEach(b => b.classList.toggle('active', b.dataset.removeMode === 'alpha'));
+    cornerButtons.forEach(b => b.classList.toggle('active', b.dataset.corner === 'br'));
+    if (gainGroup) gainGroup.classList.remove('is-dimmed');
 
     updateSliderLabels();
     updateDetectBadge();
+    updatePassControls();
     renderTuner();
   }
+
+  modeButtons.forEach(btn => {
+    btn.addEventListener('click', () => setRemovalMode(btn.dataset.removeMode));
+  });
+
+  cornerButtons.forEach(btn => {
+    btn.addEventListener('click', () => snapToCorner(btn.dataset.corner));
+  });
 
   const imgPresetButtons = document.querySelectorAll('#panel-image .btn-preset');
   imgPresetButtons.forEach(btn => {
@@ -1612,14 +1586,15 @@ function initImageRemover() {
       imgPresetButtons.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       const presetKey = btn.dataset.preset;
+      currentSettings.presetKey = presetKey;
       const w = currentPreviewFrame ? currentPreviewFrame.width : 1536;
       const h = currentPreviewFrame ? currentPreviewFrame.height : 1536;
       const p = getAdaptiveImagePreset(presetKey, w, h);
-      Object.assign(currentSettings, p);
-      if (sliderOffsetX) sliderOffsetX.value = currentSettings.offsetX;
-      if (sliderOffsetY) sliderOffsetY.value = currentSettings.offsetY;
-      if (sliderGain) sliderGain.value = currentSettings.gain;
-      if (sliderScale) sliderScale.value = currentSettings.sizeScale;
+      Object.assign(currentSettings, p, { corner: 'br' });
+      cornerButtons.forEach(b => b.classList.toggle('active', b.dataset.corner === 'br'));
+      syncOffsetSliderBounds(w, h);
+      if (sliderGain) sliderGain.value = String(currentSettings.gain);
+      if (sliderScale) sliderScale.value = String(currentSettings.sizeScale);
       updateSliderLabels();
       renderTuner();
     });
@@ -1629,6 +1604,10 @@ function initImageRemover() {
     if (!element) return;
     element.addEventListener('input', (e) => {
       currentSettings[prop] = isFloat ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+      if (prop === 'offsetX' || prop === 'offsetY') {
+        currentSettings.corner = 'custom';
+        cornerButtons.forEach(b => b.classList.remove('active'));
+      }
       updateSliderLabels();
       renderTuner();
     });
@@ -1639,8 +1618,112 @@ function initImageRemover() {
   bindSlider(sliderOffsetX, 'offsetX', false);
   bindSlider(sliderOffsetY, 'offsetY', false);
 
-  btnResetSliders?.addEventListener('click', () => {
+  // Interactive click & drag directly on mainCanvas to position removal target anywhere
+  if (mainCanvas) {
+    let isDraggingTarget = false;
+    const positionBoxFromPointer = (ev) => {
+      if (!currentPreviewFrame || !currentBase) return;
+      const rect = mainCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const normX = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      const normY = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+      const { width: w, height: h } = currentPreviewFrame;
+      const wmSize = Math.max(8, Math.min(Math.round(currentBase.size * (currentSettings.sizeScale || 1)), Math.min(w, h)));
+      const targetX = Math.max(0, Math.min(w - wmSize, Math.round(normX * w - wmSize / 2)));
+      const targetY = Math.max(0, Math.min(h - wmSize, Math.round(normY * h - wmSize / 2)));
+
+      currentSettings.corner = 'custom';
+      currentSettings.offsetX = targetX - currentBase.x;
+      currentSettings.offsetY = targetY - currentBase.y;
+      cornerButtons.forEach(b => b.classList.remove('active'));
+      syncOffsetSliderBounds(w, h);
+      updateSliderLabels();
+      renderTuner();
+    };
+
+    mainCanvas.addEventListener('pointerdown', (ev) => {
+      isDraggingTarget = true;
+      try { mainCanvas.setPointerCapture?.(ev.pointerId); } catch (e) {}
+      positionBoxFromPointer(ev);
+    });
+    mainCanvas.addEventListener('pointermove', (ev) => {
+      if (isDraggingTarget) positionBoxFromPointer(ev);
+    });
+    mainCanvas.addEventListener('pointerup', () => {
+      isDraggingTarget = false;
+    });
+    mainCanvas.addEventListener('pointercancel', () => {
+      isDraggingTarget = false;
+    });
+  }
+
+  btnApplyPass?.addEventListener('click', async () => {
+    if (!currentPreviewFrame || !watermarkEngine || !currentBase) return;
+    const { width, height, imageData } = currentPreviewFrame;
+    passHistory.push(new Uint8ClampedArray(imageData.data));
+    applyRemovalToImageData(watermarkEngine, imageData, width, height, currentBase, currentSettings);
+    if (currentOriginalBitmap && typeof currentOriginalBitmap.close === 'function') {
+      try { currentOriginalBitmap.close(); } catch (e) {}
+    }
+    currentOriginalBitmap = await createImageBitmap(imageData);
+    updatePassControls();
+    renderTuner();
+  });
+
+  btnUndoPass?.addEventListener('click', async () => {
+    if (!currentPreviewFrame || passHistory.length === 0) return;
+    const prev = passHistory.pop();
+    currentPreviewFrame.imageData.data.set(prev);
+    if (currentOriginalBitmap && typeof currentOriginalBitmap.close === 'function') {
+      try { currentOriginalBitmap.close(); } catch (e) {}
+    }
+    currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
+    updatePassControls();
+    renderTuner();
+  });
+
+  btnResetSliders?.addEventListener('click', async () => {
+    if (currentPreviewFrame && originalFrameData) {
+      currentPreviewFrame.imageData.data.set(originalFrameData);
+      passHistory.length = 0;
+      if (currentOriginalBitmap && typeof currentOriginalBitmap.close === 'function') {
+        try { currentOriginalBitmap.close(); } catch (e) {}
+      }
+      currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
+    }
     applyAutoSettings();
+  });
+
+  function clearCurrentSingleImage() {
+    releaseSinglePreviewMemory();
+    currentFile = null;
+    openedFromBatch = false;
+    if (btnBackToBatch) btnBackToBatch.classList.add('hidden');
+    if (tunerContainer) tunerContainer.classList.add('hidden');
+    if (resultsArea) {
+      resultsArea.classList.add('hidden');
+      resultsArea.innerHTML = '';
+    }
+    clearBatchValidationAlert();
+    fileInput.value = '';
+  }
+
+  btnClearImage?.addEventListener('click', clearCurrentSingleImage);
+
+  btnBackToBatch?.addEventListener('click', () => {
+    releaseSinglePreviewMemory();
+    currentFile = null;
+    openedFromBatch = false;
+    if (btnBackToBatch) btnBackToBatch.classList.add('hidden');
+    if (tunerContainer) tunerContainer.classList.add('hidden');
+    if (resultsArea) {
+      resultsArea.classList.add('hidden');
+      resultsArea.innerHTML = '';
+    }
+    if (batchContainer && batchController.items.length > 0) {
+      batchContainer.classList.remove('hidden');
+      smoothScrollTo(batchContainer);
+    }
   });
 
   // ── Batch Helper Functions & Controller ──
@@ -1695,7 +1778,7 @@ function initImageRemover() {
       if (btnBatchDownloadZip) {
         btnBatchDownloadZip.disabled = true;
         btnBatchDownloadZip.onclick = null;
-        btnBatchDownloadZip.innerHTML = '<iconify-icon icon="ph:download-simple-bold" width="16"></iconify-icon> <span>Download All Cleaned Images (.ZIP)</span>';
+        btnBatchDownloadZip.innerHTML = `${SVG_ICONS.download} <span>Download All Cleaned Images (.ZIP)</span>`;
       }
       if (batchItemsList) batchItemsList.innerHTML = '';
 
@@ -1747,18 +1830,38 @@ function initImageRemover() {
       const nameEl = document.createElement('div');
       nameEl.className = 'batch-item-name';
       nameEl.title = item.originalName;
-      nameEl.innerHTML = '<iconify-icon icon="ph:image-bold" width="16"></iconify-icon>';
+      nameEl.innerHTML = SVG_ICONS.image;
       const nameSpan = document.createElement('span');
       nameSpan.textContent = item.originalName;
       nameEl.appendChild(nameSpan);
 
+      const headerRight = document.createElement('div');
+      headerRight.className = 'flex items-center gap-2';
+
       const pill = document.createElement('span');
       pill.className = `batch-status-pill status-${item.status}`;
       pill.id = `pill-${item.id}`;
-      pill.innerHTML = '<iconify-icon icon="ph:clock" width="14"></iconify-icon> <span>Queued</span>';
+      pill.innerHTML = `${SVG_ICONS.clock} <span>Queued</span>`;
+
+      const btnRemoveCard = document.createElement('button');
+      btnRemoveCard.type = 'button';
+      btnRemoveCard.className = 'btn btn-danger-ghost text-xs btn-batch-remove';
+      btnRemoveCard.style.padding = '0.28rem 0.65rem';
+      btnRemoveCard.title = 'Remove this image from batch';
+      btnRemoveCard.innerHTML = `${SVG_ICONS.trash} <span>Remove</span>`;
+      btnRemoveCard.onclick = () => {
+        if (this.isProcessing) {
+          showBatchValidationAlert('Please wait for the current item to finish or click Clear Batch.');
+          return;
+        }
+        this.removeItem(item.id);
+      };
+
+      headerRight.appendChild(pill);
+      headerRight.appendChild(btnRemoveCard);
 
       header.appendChild(nameEl);
-      header.appendChild(pill);
+      header.appendChild(headerRight);
 
       // Previews Grid
       const previews = document.createElement('div');
@@ -1769,7 +1872,7 @@ function initImageRemover() {
       origBox.className = 'batch-thumb-box';
       const origLabel = document.createElement('div');
       origLabel.className = 'batch-thumb-label';
-      origLabel.innerHTML = '<iconify-icon icon="ph:image" width="12"></iconify-icon> <span>Original</span>';
+      origLabel.innerHTML = `${SVG_ICONS.image} <span>Original</span>`;
       const origWrapper = document.createElement('div');
       origWrapper.className = 'batch-thumb-wrapper checker';
       const origImg = document.createElement('img');
@@ -1785,13 +1888,13 @@ function initImageRemover() {
       cleanBox.className = 'batch-thumb-box';
       const cleanLabel = document.createElement('div');
       cleanLabel.className = 'batch-thumb-label is-cleaned';
-      cleanLabel.innerHTML = '<iconify-icon icon="ph:sparkle" width="12"></iconify-icon> <span>Cleaned</span>';
+      cleanLabel.innerHTML = `${SVG_ICONS.sparkle} <span>Cleaned</span>`;
       const cleanWrapper = document.createElement('div');
       cleanWrapper.className = 'batch-thumb-wrapper checker';
       cleanWrapper.id = `clean-wrapper-${item.id}`;
       cleanWrapper.innerHTML = `
         <div class="batch-thumb-placeholder">
-          <iconify-icon icon="ph:clock" width="20"></iconify-icon>
+          ${SVG_ICONS.clock}
           <span>Waiting in queue...</span>
         </div>
       `;
@@ -1838,15 +1941,15 @@ function initImageRemover() {
       if (pill) {
         pill.className = `batch-status-pill status-${status}`;
         if (status === 'queued') {
-          pill.innerHTML = '<iconify-icon icon="ph:clock" width="14"></iconify-icon> <span>Queued</span>';
+          pill.innerHTML = `${SVG_ICONS.clock} <span>Queued</span>`;
         } else if (status === 'processing') {
           pill.innerHTML = '<span class="status-spinner"></span> <span>Processing...</span>';
         } else if (status === 'completed') {
-          pill.innerHTML = '<iconify-icon icon="ph:check-circle-bold" width="14"></iconify-icon> <span>Cleaned</span>';
+          pill.innerHTML = `${SVG_ICONS.check} <span>Cleaned</span>`;
         } else if (status === 'needs-review') {
-          pill.innerHTML = '<iconify-icon icon="ph:warning-circle-bold" width="14"></iconify-icon> <span>Needs Review</span>';
+          pill.innerHTML = `${SVG_ICONS.warn} <span>Needs Review</span>`;
         } else if (status === 'failed') {
-          pill.innerHTML = '<iconify-icon icon="ph:x-circle-bold" width="14"></iconify-icon> <span>Failed</span>';
+          pill.innerHTML = `${SVG_ICONS.close} <span>Failed</span>`;
         }
       }
 
@@ -1854,24 +1957,24 @@ function initImageRemover() {
       if (cleanWrapper) {
         if (status === 'processing') {
           cleanWrapper.innerHTML = `
-            <div class="batch-thumb-placeholder">
+            <div class="batch-thumb-placeholder is-scanning">
               <div class="status-spinner" style="width: 1.25rem; height: 1.25rem;"></div>
-              <span>Cleaning watermark...</span>
+              <span>Scanning &amp; unblending...</span>
             </div>
           `;
         } else if (status === 'completed' && item.cleanedUrl) {
           cleanWrapper.innerHTML = `<img src="${item.cleanedUrl}" alt="Cleaned preview" class="batch-thumb-img" />`;
         } else if (status === 'needs-review') {
           cleanWrapper.innerHTML = `
-            <div class="batch-thumb-placeholder" style="color: #fde68a; border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.12);">
-              <iconify-icon icon="ph:warning" width="22"></iconify-icon>
+            <div class="batch-thumb-placeholder" style="color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1);">
+              ${SVG_ICONS.warn}
               <span>Skipped (Review)</span>
             </div>
           `;
         } else if (status === 'failed') {
           cleanWrapper.innerHTML = `
-            <div class="batch-thumb-placeholder" style="color: #ff99be; border-color: rgba(255, 77, 141, 0.5); background: rgba(255, 77, 141, 0.12);">
-              <iconify-icon icon="ph:x-circle" width="22"></iconify-icon>
+            <div class="batch-thumb-placeholder" style="color: #fda4af; border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.1);">
+              ${SVG_ICONS.close}
               <span>Failed</span>
             </div>
           `;
@@ -1908,7 +2011,7 @@ function initImageRemover() {
           const btnDl = document.createElement('button');
           btnDl.type = 'button';
           btnDl.className = 'btn btn-secondary text-xs';
-          btnDl.innerHTML = '<iconify-icon icon="ph:download-simple-bold" width="14"></iconify-icon> <span>Download PNG</span>';
+          btnDl.innerHTML = `${SVG_ICONS.download} <span>Download PNG</span>`;
           btnDl.onclick = () => {
             const a = document.createElement('a');
             a.href = item.cleanedUrl;
@@ -1918,20 +2021,40 @@ function initImageRemover() {
             document.body.removeChild(a);
           };
           actions.appendChild(btnDl);
+
+          const btnTune = document.createElement('button');
+          btnTune.type = 'button';
+          btnTune.className = 'btn btn-secondary text-xs btn-open-tuner';
+          btnTune.innerHTML = `${SVG_ICONS.sliders} <span>Edit in Studio</span>`;
+          btnTune.onclick = () => {
+            if (this.isProcessing) return;
+            this.openInTuner(item);
+          };
+          actions.appendChild(btnTune);
         } else if (status === 'needs-review') {
           const alertBox = document.createElement('div');
           alertBox.className = 'batch-item-alert alert-warning mt-2 w-full';
           const msg = details.message || 'Watermark detection confidence was low. Image was not cleaned to prevent distortion.';
-          alertBox.innerHTML = `<iconify-icon icon="ph:warning-circle-bold" width="16"></iconify-icon> <span>${this.escapeText(msg)}</span>`;
+          alertBox.innerHTML = `${SVG_ICONS.warn} <span>${this.escapeText(msg)}</span>`;
           if (footer) footer.parentNode.insertBefore(alertBox, footer);
+
+          const btnForce = document.createElement('button');
+          btnForce.type = 'button';
+          btnForce.className = 'btn btn-secondary text-xs btn-batch-force-clean';
+          btnForce.innerHTML = `${SVG_ICONS.sparkle} <span>Force Clean</span>`;
+          btnForce.onclick = () => {
+            if (this.isProcessing) return;
+            this.forceCleanItem(item.id);
+          };
+          actions.appendChild(btnForce);
 
           const btnTuner = document.createElement('button');
           btnTuner.type = 'button';
           btnTuner.className = 'btn btn-secondary text-xs btn-open-tuner';
-          btnTuner.innerHTML = '<iconify-icon icon="ph:sliders" width="14"></iconify-icon> <span>Open in Tuner</span>';
+          btnTuner.innerHTML = `${SVG_ICONS.sliders} <span>Open in Studio</span>`;
           btnTuner.onclick = () => {
             if (this.isProcessing) {
-              alert('Please wait until batch processing finishes before opening the tuner.');
+              alert('Please wait until batch processing finishes before opening the studio.');
               return;
             }
             this.openInTuner(item);
@@ -1941,7 +2064,7 @@ function initImageRemover() {
           const alertBox = document.createElement('div');
           alertBox.className = 'batch-item-alert alert-error mt-2 w-full';
           const errMsg = details.error || item.errorMessage || 'Failed to process image.';
-          alertBox.innerHTML = `<iconify-icon icon="ph:warning-circle-bold" width="16"></iconify-icon> <span>${this.escapeText(errMsg)}</span>`;
+          alertBox.innerHTML = `${SVG_ICONS.warn} <span>${this.escapeText(errMsg)}</span>`;
           if (footer) footer.parentNode.insertBefore(alertBox, footer);
         }
       }
@@ -2128,11 +2251,95 @@ function initImageRemover() {
       if (this.isProcessing) return;
       if (!item || !item.file) return;
 
-      // Hide batch view
+      // Hide batch view and allow returning to batch
       if (batchContainer) batchContainer.classList.add('hidden');
+      handleImageFile(item.file, { fromBatch: true });
+    },
 
-      // Open selected item in single-image tuner
-      handleImageFile(item.file);
+    removeItem(itemId) {
+      const idx = this.items.findIndex(it => it.id === itemId);
+      if (idx === -1) return;
+      const [removed] = this.items.splice(idx, 1);
+      if (removed.originalUrl) {
+        try { URL.revokeObjectURL(removed.originalUrl); } catch (e) {}
+        this.activeObjectUrls.delete(removed.originalUrl);
+      }
+      if (removed.cleanedUrl) {
+        try { URL.revokeObjectURL(removed.cleanedUrl); } catch (e) {}
+        this.activeObjectUrls.delete(removed.cleanedUrl);
+      }
+      removed.cleanedBlob = null;
+      const card = document.getElementById(`card-${itemId}`);
+      if (card) card.remove();
+
+      if (this.items.length === 0) {
+        this.purgeMemory();
+        if (batchContainer) batchContainer.classList.add('hidden');
+        return;
+      }
+      this.finishBatch(this.activeBatchId);
+    },
+
+    async forceCleanItem(itemId) {
+      const item = this.items.find(it => it.id === itemId);
+      if (!item || this.isProcessing) return;
+      const batchId = item.batchId;
+      let frame = null;
+      let copy = null;
+      let canvas = null;
+
+      this.updateItemStatus(item, 'processing', {}, batchId);
+      try {
+        if (!watermarkEngine) {
+          watermarkEngine = await WatermarkEngine.create();
+        }
+        frame = await (this.grabImageFrame || grabImageFrame)(item.file);
+        if (!this.isBatchActive(batchId)) return;
+        const { width, height, imageData } = frame;
+        item.width = width;
+        item.height = height;
+
+        const base = watermarkEngine.getWatermarkInfo(width, height);
+        const preset = item.detection || getAdaptiveImagePreset('new', width, height);
+        copy = new ImageData(new Uint8ClampedArray(imageData.data), width, height);
+        applyRemovalToImageData(watermarkEngine, copy, width, height, base, { ...preset, mode: 'alpha' });
+
+        canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').putImageData(copy, 0, 0);
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('Canvas PNG Blob creation failed.');
+
+        if (item.cleanedUrl) {
+          try { URL.revokeObjectURL(item.cleanedUrl); } catch (e) {}
+          this.activeObjectUrls.delete(item.cleanedUrl);
+        }
+        const cleanedUrl = URL.createObjectURL(blob);
+        this.activeObjectUrls.add(cleanedUrl);
+        item.cleanedBlob = blob;
+        item.cleanedUrl = cleanedUrl;
+
+        this.updateItemStatus(item, 'completed', { detection: item.detection }, batchId);
+        this.finishBatch(batchId);
+      } catch (err) {
+        if (!this.isBatchActive(batchId)) return;
+        item.errorMessage = err.message || 'Force clean failed';
+        this.updateItemStatus(item, 'failed', { error: item.errorMessage }, batchId);
+        this.finishBatch(batchId);
+      } finally {
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+          canvas = null;
+        }
+        if (frame) {
+          frame.imageData = null;
+          frame = null;
+        }
+        copy = null;
+      }
     },
 
     finishBatch(batchId = null) {
@@ -2150,7 +2357,7 @@ function initImageRemover() {
         if (completedItems.length > 0) {
           btnBatchDownloadZip.disabled = false;
           btnBatchDownloadZip.innerHTML = `
-            <iconify-icon icon="ph:download-simple-bold" width="16"></iconify-icon>
+            ${SVG_ICONS.download}
             <span>Download All Cleaned Images (${completedItems.length} .PNG in .ZIP)</span>
           `;
 
@@ -2168,6 +2375,7 @@ function initImageRemover() {
             const originalHtml = btnBatchDownloadZip.innerHTML;
             btnBatchDownloadZip.disabled = true;
             btnBatchDownloadZip.innerHTML = '<span class="status-spinner"></span> <span>Creating ZIP...</span>';
+            showStudioLoader('Packaging Your Photos...', `Saving ${itemsToZip.length} cleaned photos into one ZIP file.`, 'render');
 
             let zipUrl = null;
             try {
@@ -2190,7 +2398,7 @@ function initImageRemover() {
 
               const a = document.createElement('a');
               a.href = zipUrl;
-              a.download = 'unblendr_cleaned_images.zip';
+              a.download = 'clearmark_cleaned_images.zip';
               document.body.appendChild(a);
               a.click();
               document.body.removeChild(a);
@@ -2209,6 +2417,7 @@ function initImageRemover() {
               console.error('ZIP generation failed:', err);
               showBatchValidationAlert('ZIP generation error: ' + (err.message || err));
             } finally {
+              hideStudioLoader();
               if (zipUrl) {
                 try { URL.revokeObjectURL(zipUrl); } catch (e) {}
                 zipUrl = null;
@@ -2224,7 +2433,7 @@ function initImageRemover() {
           btnBatchDownloadZip.disabled = true;
           btnBatchDownloadZip.onclick = null;
           btnBatchDownloadZip.innerHTML = `
-            <iconify-icon icon="ph:download-simple-bold" width="16"></iconify-icon>
+            ${SVG_ICONS.download}
             <span>No Cleaned Images to Download</span>
           `;
         }
@@ -2248,7 +2457,7 @@ function initImageRemover() {
         btnBatchDownloadZip.disabled = true;
         btnBatchDownloadZip.onclick = null;
         btnBatchDownloadZip.innerHTML = `
-          <iconify-icon icon="ph:download-simple-bold" width="16"></iconify-icon>
+          ${SVG_ICONS.download}
           <span>Download All Cleaned Images (.ZIP)</span>
         `;
       }
@@ -2424,19 +2633,17 @@ function initImageRemover() {
 
     const wm = resolveBox(currentBase, width, height, currentSettings);
     const roi = getRoi(width, height, wm);
-    const gain = currentSettings.gain ?? 1;
 
     // Clean only the ROI pixels instead of cloning the full-resolution image on every slider tick
     const roiCopy = copyImageDataRegion(imageData, roi);
-    if (gain > 0) {
-      const { alphas } = getAlphaTemplateData(watermarkEngine, wm.size);
-      removeWatermark(
-        roiCopy,
-        alphas,
-        { x: wm.x - roi.x, y: wm.y - roi.y, width: wm.width, height: wm.height },
-        { alphaGain: gain }
-      );
-    }
+    applyRemovalToImageData(
+      watermarkEngine,
+      roiCopy,
+      roi.width,
+      roi.height,
+      { ...currentBase, x: currentBase.x - roi.x, y: currentBase.y - roi.y },
+      currentSettings
+    );
 
     if (!tunerRoiCanvas) {
       tunerRoiCanvas = document.createElement('canvas');
@@ -2460,7 +2667,7 @@ function initImageRemover() {
       0, 0, roi.width, roi.height,
       roi.x * scale, roi.y * scale, roi.width * scale, roi.height * scale
     );
-    mctx.strokeStyle = '#c8ff2e';
+    mctx.strokeStyle = '#38bdf8';
     mctx.lineWidth = 2;
     mctx.strokeRect(wm.x * scale, wm.y * scale, wm.width * scale, wm.height * scale);
 
@@ -2471,7 +2678,7 @@ function initImageRemover() {
       zctx.drawImage(currentOriginalBitmap, roi.x, roi.y, roi.width, roi.height, 0, 0, zoomCanvas.width, zoomCanvas.height);
       const sx = zoomCanvas.width / roi.width;
       const sy = zoomCanvas.height / roi.height;
-      zctx.strokeStyle = '#22d3ee';
+      zctx.strokeStyle = '#38bdf8';
       zctx.lineWidth = 2;
       zctx.strokeRect((wm.x - roi.x) * sx, (wm.y - roi.y) * sy, wm.width * sx, wm.height * sy);
     }
@@ -2485,13 +2692,13 @@ function initImageRemover() {
 
       const sx = zoomCleanedCanvas.width / roi.width;
       const sy = zoomCleanedCanvas.height / roi.height;
-      zctx.strokeStyle = '#c8ff2e';
+      zctx.strokeStyle = '#10b981';
       zctx.lineWidth = 2;
       zctx.strokeRect((wm.x - roi.x) * sx, (wm.y - roi.y) * sy, wm.width * sx, wm.height * sy);
     }
   }
 
-  async function handleImageFile(file) {
+  async function handleImageFile(file, opts = {}) {
     if (!file || isProcessing) return;
     if (file.type && !file.type.startsWith('image/')) {
       showBatchValidationAlert('Unsupported file format. Please select a valid PNG, JPG, or WebP image.');
@@ -2500,7 +2707,13 @@ function initImageRemover() {
 
     clearBatchValidationAlert();
     releaseSinglePreviewMemory();
-    setDropzoneLoading(true, 'Processing & Detecting Watermark...');
+    openedFromBatch = Boolean(opts && opts.fromBatch);
+    if (btnBackToBatch) {
+      btnBackToBatch.classList.toggle('hidden', !openedFromBatch);
+    }
+
+    setDropzoneLoading(true, 'Opening Photo...');
+    showStudioLoader('Opening Your Photo...', 'Preparing your image right on your device.', 'decode');
     currentFile = file;
 
     resultsArea.classList.add('hidden');
@@ -2512,16 +2725,22 @@ function initImageRemover() {
       }
 
       currentPreviewFrame = await grabImageFrame(file);
+      originalFrameData = new Uint8ClampedArray(currentPreviewFrame.imageData.data);
       currentBase = watermarkEngine.getWatermarkInfo(currentPreviewFrame.width, currentPreviewFrame.height);
       currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
 
-      // Run non-blocking Auto-Detection
+      showStudioLoader('Finding the Watermark...', 'Checking common corners for sparkle icons.', 'detect');
+      await new Promise(r => setTimeout(r, 20));
+
       currentDetected = await detectWatermarkCandidateAsync(
         currentPreviewFrame.imageData,
         currentPreviewFrame.width,
         currentPreviewFrame.height,
         watermarkEngine
       );
+
+      showStudioLoader('Preparing Preview...', 'Setting up your close-up preview and cleanup options.', 'render');
+      await new Promise(r => setTimeout(r, 20));
 
       tunerContainer.classList.remove('hidden');
       applyAutoSettings();
@@ -2530,8 +2749,11 @@ function initImageRemover() {
       console.error('Image processing failed:', err);
       releaseSinglePreviewMemory();
       currentFile = null;
+      openedFromBatch = false;
+      if (btnBackToBatch) btnBackToBatch.classList.add('hidden');
       showBatchValidationAlert('Failed to process image: ' + (err && err.message ? err.message : 'Could not decode or analyze this image file.'));
     } finally {
+      hideStudioLoader();
       setDropzoneLoading(false);
     }
   }
@@ -2540,27 +2762,31 @@ function initImageRemover() {
     if (!currentFile || !watermarkEngine || !currentPreviewFrame || isExporting) return;
     isExporting = true;
 
-    handleExportAd();
-
     tunerContainer.classList.add('hidden');
     resultsArea.classList.add('hidden');
+    showStudioLoader('Cleaning Your Photo...', 'Applying your final cleanup and preparing the download.', 'render');
 
     let canvas = null;
     try {
       revokeSingleObjectUrls();
 
+      const mime = exportFormatSelect ? exportFormatSelect.value : 'image/png';
+      const extMap = { 'image/png': 'png', 'image/webp': 'webp', 'image/jpeg': 'jpg' };
+      const ext = extMap[mime] || 'png';
+      const quality = mime === 'image/png' ? undefined : 0.95;
+
       const { width, height, imageData } = currentPreviewFrame;
       const copy = new ImageData(new Uint8ClampedArray(imageData.data), width, height);
-      cleanFrame(watermarkEngine, copy, width, height, currentBase, currentSettings);
+      applyRemovalToImageData(watermarkEngine, copy, width, height, currentBase, currentSettings);
 
       canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       canvas.getContext('2d').putImageData(copy, 0, 0);
 
-      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const blob = await new Promise(r => canvas.toBlob(r, mime, quality));
       if (!blob) {
-        throw new Error('Canvas PNG Blob creation failed.');
+        throw new Error(`Canvas ${ext.toUpperCase()} Blob creation failed.`);
       }
 
       const originalUrl = URL.createObjectURL(currentFile);
@@ -2568,43 +2794,64 @@ function initImageRemover() {
       activeSingleObjectUrls.add(originalUrl);
       activeSingleObjectUrls.add(url);
 
-      const downloadName = generateUniqueCleanName(currentFile.name, new Set());
+      const downloadName = generateUniqueCleanName(currentFile.name, new Set(), ext);
+      const formatLabel = ext.toUpperCase();
 
       resultsArea.classList.remove('hidden');
       resultsArea.innerHTML = `
         <div class="card">
-          <h3 class="font-bold text-center mb-4">Image Restored Successfully!</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <p class="text-xs mb-2 text-muted">Original (${width}x${height}px)</p>
-              <div class="checker p-2 text-center">
-                <img src="${originalUrl}" alt="Original image with watermark (${width}x${height}px)" style="max-height: 250px; margin: 0 auto; object-fit: contain; width: 100%;" />
-              </div>
+          <h3 class="font-bold text-center mb-4">Your Clean Photo Is Ready (${width} &times; ${height}px)</h3>
+          <div class="cm-wipe-stage" id="result-compare-stage" style="max-width: 560px; margin: 0 auto 1.15rem;">
+            <img src="${originalUrl}" alt="Original image with watermark (${width}x${height}px)" />
+            <div class="cm-wipe-after">
+              <img src="${url}" alt="Cleaned result image without watermark" />
             </div>
-            <div>
-              <p class="text-xs mb-2 text-green-600">Cleaned Result</p>
-              <div class="checker p-2 text-center">
-                <img src="${url}" alt="Cleaned result image without watermark" style="max-height: 250px; margin: 0 auto; object-fit: contain; width: 100%;" />
-              </div>
+            <span class="cm-wipe-label left">Original</span>
+            <span class="cm-wipe-label right">Cleaned (${formatLabel})</span>
+            <div class="cm-wipe-divider"></div>
+            <div class="cm-wipe-handle" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-left:-6px;"><polyline points="9 18 15 12 9 6"/></svg>
             </div>
+            <input type="range" class="cm-wipe-range" min="0" max="100" value="50" aria-label="Before and after exported image comparison" />
           </div>
-          <div class="mt-4 text-center">
-            <a href="${url}" class="btn btn-primary btn-download-single" onclick="handleDownloadAd()">
-              <iconify-icon icon="ph:download-simple-bold" width="16"></iconify-icon>
-              Download Cleaned PNG
+          <div class="tuner-actions">
+            <a href="${url}" class="btn btn-primary btn-download-single">
+              ${SVG_ICONS.download}
+              <span>Download ${formatLabel}</span>
             </a>
+            <button type="button" id="btn-back-to-tuner" class="btn btn-secondary text-xs">
+              ${SVG_ICONS.sliders}
+              <span>Adjust in Studio</span>
+            </button>
+            <button type="button" id="btn-results-new" class="btn btn-danger-ghost text-xs">
+              <span>Clean Another Image</span>
+            </button>
           </div>
-          ${getPromoCardHtml('image')}
         </div>
       `;
+
       const dlLink = resultsArea.querySelector('.btn-download-single');
       if (dlLink) dlLink.download = downloadName;
+
+      initWipeStage(document.getElementById('result-compare-stage'));
+
+      document.getElementById('btn-back-to-tuner')?.addEventListener('click', () => {
+        resultsArea.classList.add('hidden');
+        tunerContainer.classList.remove('hidden');
+        renderTuner();
+        smoothScrollTo(tunerContainer);
+      });
+
+      document.getElementById('btn-results-new')?.addEventListener('click', clearCurrentSingleImage);
 
       smoothScrollTo(resultsArea);
     } catch (err) {
       console.error(err);
+      tunerContainer.classList.remove('hidden');
       showBatchValidationAlert('Error exporting image: ' + (err && err.message ? err.message : 'Export failed.'));
     } finally {
+      hideStudioLoader();
       if (canvas) {
         canvas.width = 0;
         canvas.height = 0;
@@ -2613,531 +2860,6 @@ function initImageRemover() {
       isExporting = false;
     }
   });
-}
-
-function initVideoRemover() {
-  const dropzone = document.getElementById('video-dropzone');
-  const fileInput = document.getElementById('video-input');
-  const statusContainer = document.getElementById('video-status');
-  const progressBar = document.getElementById('video-progress-bar');
-  const progressText = document.getElementById('video-progress-text');
-  const resultsArea = document.getElementById('video-results');
-
-  const tunerContainer = document.getElementById('video-tuner-container');
-  const mainCanvas = document.getElementById('video-main-canvas');
-  const zoomCanvas = document.getElementById('video-zoom-canvas');
-  const zoomCleanedCanvas = document.getElementById('video-zoom-cleaned-canvas');
-
-  const sliderGain = document.getElementById('slider-video-gain');
-  const sliderScale = document.getElementById('slider-video-scale');
-  const sliderOffsetX = document.getElementById('slider-video-offset-x');
-  const sliderOffsetY = document.getElementById('slider-video-offset-y');
-
-  const lblGain = document.getElementById('lbl-video-gain');
-  const lblScale = document.getElementById('lbl-video-scale');
-  const lblOffsetX = document.getElementById('lbl-video-offset-x');
-  const lblOffsetY = document.getElementById('lbl-video-offset-y');
-
-  const btnResetSliders = document.getElementById('btn-video-reset-sliders');
-  const btnExport = document.getElementById('btn-video-export');
-
-  if (!dropzone || !fileInput) return;
-
-  let currentFile = null;
-  let currentPreviewFrame = null;
-  let currentBase = null;
-  let currentOriginalBitmap = null;
-  let currentDetected = null;
-  let isProcessing = false;
-
-  const currentSettings = { gain: 0.6, offsetX: -24, offsetY: -24, sizeScale: 1 };
-
-  let loaderEl = dropzone.querySelector('.dropzone-loader');
-
-  function setDropzoneLoading(loading, message = 'Extracting best frame...') {
-    isProcessing = loading;
-    if (loading) {
-      dropzone.classList.add('loading');
-      if (!loaderEl) {
-        loaderEl = document.createElement('div');
-        loaderEl.className = 'dropzone-loader';
-        loaderEl.innerHTML = `
-          <div class="dropzone-spinner"></div>
-          <p class="dropzone-title text-indigo-600"></p>
-          <p class="dropzone-sub">Scanning video frames & auto-detecting watermark...</p>
-        `;
-        dropzone.appendChild(loaderEl);
-      }
-      const titleEl = loaderEl.querySelector('.dropzone-title');
-      if (titleEl) titleEl.textContent = message;
-      loaderEl.classList.remove('hidden');
-
-      Array.from(dropzone.children).forEach(child => {
-        if (child !== fileInput && child !== loaderEl) {
-          child.classList.add('hidden');
-        }
-      });
-    } else {
-      dropzone.classList.remove('loading');
-      if (loaderEl) {
-        loaderEl.classList.add('hidden');
-      }
-      Array.from(dropzone.children).forEach(child => {
-        if (child !== fileInput && child !== loaderEl) {
-          child.classList.remove('hidden');
-        }
-      });
-    }
-  }
-
-  function updateSliderLabels() {
-    if (lblGain) lblGain.textContent = `${currentSettings.gain.toFixed(2)}x`;
-    if (lblScale) lblScale.textContent = `${currentSettings.sizeScale.toFixed(2)}x`;
-    if (lblOffsetX) lblOffsetX.textContent = `${currentSettings.offsetX}px`;
-    if (lblOffsetY) lblOffsetY.textContent = `${currentSettings.offsetY}px`;
-  }
-
-  function updateDetectBadge() {
-    const badgeEl = document.getElementById('video-detect-badge');
-    if (!badgeEl) return;
-    if (currentDetected) {
-      if (currentDetected.matchFound) {
-        badgeEl.className = 'detect-badge';
-        badgeEl.innerHTML = `<iconify-icon icon="ph:scan" width="16" style="color: #c8ff2e;"></iconify-icon> <span>Auto-Detected: <strong>${currentDetected.name}</strong> (${Math.round(currentDetected.score * 100)}% match)</span>`;
-        badgeEl.classList.remove('hidden');
-      } else {
-        badgeEl.className = 'detect-badge warning';
-        badgeEl.innerHTML = `<iconify-icon icon="ph:info" width="16" style="color: #fbbf24;"></iconify-icon> <span>Standard Preset Applied (${currentDetected.name})</span>`;
-        badgeEl.classList.remove('hidden');
-      }
-    } else {
-      badgeEl.classList.add('hidden');
-    }
-  }
-
-  function applyAutoSettings() {
-    const w = currentPreviewFrame ? currentPreviewFrame.width : 720;
-    const h = currentPreviewFrame ? currentPreviewFrame.height : 720;
-
-    let p;
-    if (currentDetected) {
-      p = {
-        gain: currentDetected.gain,
-        offsetX: currentDetected.offsetX,
-        offsetY: currentDetected.offsetY,
-        sizeScale: currentDetected.sizeScale
-      };
-    } else {
-      p = getAdaptiveVideoPreset('veo', w, h);
-    }
-    Object.assign(currentSettings, p);
-
-    if (sliderOffsetX) {
-      sliderOffsetX.min = -Math.round(w * 0.45);
-      sliderOffsetX.max = Math.round(w * 0.2);
-      sliderOffsetX.value = currentSettings.offsetX;
-    }
-    if (sliderOffsetY) {
-      sliderOffsetY.min = -Math.round(h * 0.45);
-      sliderOffsetY.max = Math.round(h * 0.2);
-      sliderOffsetY.value = currentSettings.offsetY;
-    }
-    if (sliderGain) sliderGain.value = currentSettings.gain;
-    if (sliderScale) {
-      sliderScale.min = String(Math.min(0.5, Math.floor(currentSettings.sizeScale * 20) / 20));
-      sliderScale.max = String(Math.max(2.0, Math.ceil(currentSettings.sizeScale * 20) / 20));
-      sliderScale.step = '0.01';
-      sliderScale.value = String(currentSettings.sizeScale);
-    }
-
-    const activeKey = (currentDetected && currentDetected.presetKey) || 'veo';
-    document.querySelectorAll('#panel-video .btn-preset').forEach(b => {
-      b.classList.toggle('active', b.dataset.preset === activeKey);
-    });
-
-    updateSliderLabels();
-    updateDetectBadge();
-    renderTuner();
-  }
-
-  const vidPresetButtons = document.querySelectorAll('#panel-video .btn-preset');
-  vidPresetButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      vidPresetButtons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const presetKey = btn.dataset.preset;
-      const w = currentPreviewFrame ? currentPreviewFrame.width : 720;
-      const h = currentPreviewFrame ? currentPreviewFrame.height : 720;
-      const p = getAdaptiveVideoPreset(presetKey, w, h);
-      Object.assign(currentSettings, p);
-      if (sliderOffsetX) sliderOffsetX.value = currentSettings.offsetX;
-      if (sliderOffsetY) sliderOffsetY.value = currentSettings.offsetY;
-      if (sliderGain) sliderGain.value = currentSettings.gain;
-      if (sliderScale) sliderScale.value = currentSettings.sizeScale;
-      updateSliderLabels();
-      renderTuner();
-    });
-  });
-
-  function bindSlider(element, prop, isFloat = false) {
-    if (!element) return;
-    element.addEventListener('input', (e) => {
-      currentSettings[prop] = isFloat ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
-      updateSliderLabels();
-      renderTuner();
-    });
-  }
-
-  bindSlider(sliderGain, 'gain', true);
-  bindSlider(sliderScale, 'sizeScale', true);
-  bindSlider(sliderOffsetX, 'offsetX', false);
-  bindSlider(sliderOffsetY, 'offsetY', false);
-
-  btnResetSliders?.addEventListener('click', () => {
-    applyAutoSettings();
-  });
-
-  dropzone.onclick = () => {
-    if (!isProcessing) fileInput.click();
-  };
-
-  dropzone.ondragover = (e) => {
-    e.preventDefault();
-    if (!isProcessing) dropzone.classList.add('drag-over');
-  };
-
-  dropzone.ondragleave = () => dropzone.classList.remove('drag-over');
-
-  dropzone.ondrop = (e) => {
-    e.preventDefault();
-    dropzone.classList.remove('drag-over');
-    if (isProcessing) return;
-    if (e.dataTransfer.files.length) handleVideoFile(e.dataTransfer.files[0]);
-  };
-
-  fileInput.onchange = (e) => {
-    if (isProcessing) return;
-    if (e.target.files.length) handleVideoFile(e.target.files[0]);
-    fileInput.value = '';
-  };
-
-  function isFrameMeaningful(imageData) {
-    const data = imageData.data;
-    let sum = 0, sumSq = 0;
-    const len = data.length;
-    const step = Math.max(4, Math.floor(len / 2000) * 4);
-    let samples = 0;
-    for (let i = 0; i < len; i += step) {
-      const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-      sum += lum;
-      sumSq += lum * lum;
-      samples++;
-    }
-    if (samples === 0) return false;
-    const mean = sum / samples;
-    const variance = (sumSq / samples) - (mean * mean);
-    return mean > 12 && mean < 245 && variance > 10;
-  }
-
-  function grabPreviewFrame(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const v = document.createElement('video');
-      v.preload = 'auto';
-      v.muted = true;
-      v.playsInline = true;
-      v.src = url;
-
-      let cleanedUp = false;
-      const cleanup = () => {
-        if (!cleanedUp) {
-          cleanedUp = true;
-          URL.revokeObjectURL(url);
-          v.removeAttribute('src');
-          v.load();
-        }
-      };
-
-      const globalTimeout = setTimeout(() => {
-        cleanup();
-        reject(new Error('Timed out waiting for video frame extraction.'));
-      }, 10000);
-
-      v.onerror = () => {
-        clearTimeout(globalTimeout);
-        cleanup();
-        reject(new Error('Could not read this video file.'));
-      };
-
-      const onReady = async () => {
-        v.onloadedmetadata = null;
-        v.onloadeddata = null;
-
-        const duration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 1;
-        const ratios = [0.35, 0.50, 0.20, 0.65, 0.10];
-        const timestamps = ratios.map(r => Math.min(Math.max(duration * r, 0.05), Math.max(0.05, duration - 0.05)));
-
-        let bestFrame = null;
-        let highestVariance = -1;
-
-        const w = v.videoWidth || 720;
-        const h = v.videoHeight || 1280;
-        const c = document.createElement('canvas');
-        c.width = w;
-        c.height = h;
-        const cx = c.getContext('2d', { willReadFrequently: true });
-
-        const seekAndCapture = (time) => {
-          return new Promise((res) => {
-            let done = false;
-            const finish = () => {
-              if (done) return;
-              done = true;
-              clearTimeout(seekTimer);
-              v.removeEventListener('seeked', onSeeked);
-              try {
-                cx.drawImage(v, 0, 0, w, h);
-                const imageData = cx.getImageData(0, 0, w, h);
-                res(imageData);
-              } catch {
-                res(null);
-              }
-            };
-
-            const onSeeked = () => {
-              setTimeout(finish, 20);
-            };
-
-            const seekTimer = setTimeout(() => {
-              finish();
-            }, 1200);
-
-            v.addEventListener('seeked', onSeeked, { once: true });
-            try {
-              if (Math.abs(v.currentTime - time) < 0.01) {
-                finish();
-              } else {
-                v.currentTime = time;
-              }
-            } catch {
-              finish();
-            }
-          });
-        };
-
-        for (const t of timestamps) {
-          const imageData = await seekAndCapture(t);
-          if (!imageData) continue;
-
-          if (isFrameMeaningful(imageData)) {
-            clearTimeout(globalTimeout);
-            cleanup();
-            resolve({ width: w, height: h, imageData });
-            return;
-          }
-
-          const data = imageData.data;
-          let sum = 0, sumSq = 0, samples = 0;
-          const step = Math.max(4, Math.floor(data.length / 1000) * 4);
-          for (let i = 0; i < data.length; i += step) {
-            const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            sum += lum;
-            sumSq += lum * lum;
-            samples++;
-          }
-          const mean = sum / (samples || 1);
-          const variance = (sumSq / (samples || 1)) - (mean * mean);
-          if (variance > highestVariance) {
-            highestVariance = variance;
-            bestFrame = imageData;
-          }
-        }
-
-        clearTimeout(globalTimeout);
-        cleanup();
-        if (bestFrame) {
-          resolve({ width: w, height: h, imageData: bestFrame });
-        } else {
-          reject(new Error('Could not extract a readable frame from this video.'));
-        }
-      };
-
-      if (v.readyState >= 1) {
-        onReady();
-      } else {
-        v.onloadedmetadata = onReady;
-        v.onloadeddata = onReady;
-      }
-    });
-  }
-
-  function renderTuner() {
-    if (!currentPreviewFrame || !mainCanvas || !videoEngine) return;
-    const { width, height, imageData } = currentPreviewFrame;
-
-    const offscreen = document.createElement('canvas');
-    offscreen.width = width;
-    offscreen.height = height;
-
-    const copy = new ImageData(new Uint8ClampedArray(imageData.data), width, height);
-    const { wm, roi } = cleanFrame(videoEngine.sparkleImage, copy, width, height, currentBase, currentSettings);
-    offscreen.getContext('2d').putImageData(copy, 0, 0);
-
-    const maxW = 360;
-    const scale = Math.min(1, maxW / width);
-    mainCanvas.width = Math.round(width * scale);
-    mainCanvas.height = Math.round(height * scale);
-    const mctx = mainCanvas.getContext('2d');
-    mctx.drawImage(offscreen, 0, 0, mainCanvas.width, mainCanvas.height);
-    mctx.strokeStyle = '#6366f1';
-    mctx.lineWidth = 2;
-    mctx.strokeRect(wm.x * scale, wm.y * scale, wm.width * scale, wm.height * scale);
-
-    if (zoomCanvas && currentOriginalBitmap) {
-      const zctx = zoomCanvas.getContext('2d');
-      zctx.imageSmoothingEnabled = false;
-      zctx.clearRect(0, 0, zoomCanvas.width, zoomCanvas.height);
-      zctx.drawImage(currentOriginalBitmap, roi.x, roi.y, roi.width, roi.height, 0, 0, zoomCanvas.width, zoomCanvas.height);
-      const sx = zoomCanvas.width / roi.width;
-      const sy = zoomCanvas.height / roi.height;
-      zctx.strokeStyle = '#2563eb';
-      zctx.lineWidth = 2;
-      zctx.strokeRect((wm.x - roi.x) * sx, (wm.y - roi.y) * sy, wm.width * sx, wm.height * sy);
-    }
-
-    if (zoomCleanedCanvas) {
-      const zctx = zoomCleanedCanvas.getContext('2d');
-      zctx.imageSmoothingEnabled = false;
-      zctx.clearRect(0, 0, zoomCleanedCanvas.width, zoomCleanedCanvas.height);
-      zctx.drawImage(offscreen, roi.x, roi.y, roi.width, roi.height, 0, 0, zoomCleanedCanvas.width, zoomCleanedCanvas.height);
-      const sx = zoomCleanedCanvas.width / roi.width;
-      const sy = zoomCleanedCanvas.height / roi.height;
-      zctx.strokeStyle = '#16a34a';
-      zctx.lineWidth = 2;
-      zctx.strokeRect((wm.x - roi.x) * sx, (wm.y - roi.y) * sy, wm.width * sx, wm.height * sy);
-    }
-  }
-
-  async function handleVideoFile(file) {
-    if (!file.type.startsWith('video/')) return;
-    if (isProcessing) return;
-
-    setDropzoneLoading(true, 'Extracting Best Frame & Analyzing...');
-    currentFile = file;
-
-    resultsArea.classList.add('hidden');
-    statusContainer.classList.add('hidden');
-    tunerContainer.classList.add('hidden');
-
-    try {
-      if (!videoEngine) {
-        videoEngine = await VideoWatermarkEngine.create();
-      }
-
-      currentPreviewFrame = await grabPreviewFrame(file);
-      currentBase = videoEngine.getVeoWatermark(currentPreviewFrame.width, currentPreviewFrame.height);
-      if (currentOriginalBitmap) currentOriginalBitmap.close();
-      currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
-
-      // Run Auto-Detection on video preview frame
-      currentDetected = detectVideoWatermarkCandidate(currentPreviewFrame.imageData, currentPreviewFrame.width, currentPreviewFrame.height, videoEngine.sparkleImage);
-
-      tunerContainer.classList.remove('hidden');
-      applyAutoSettings();
-      smoothScrollTo(tunerContainer);
-    } catch (err) {
-      console.error(err);
-      alert('Could not generate preview frame for video: ' + (err.message || err));
-    } finally {
-      setDropzoneLoading(false);
-    }
-  }
-
-  btnExport?.addEventListener('click', async () => {
-    if (!currentFile || !videoEngine) return;
-
-    handleExportAd();
-
-    tunerContainer.classList.add('hidden');
-    statusContainer.classList.remove('hidden');
-    resultsArea.classList.add('hidden');
-    progressBar.style.width = '0%';
-    progressText.textContent = '0%';
-    smoothScrollTo(statusContainer);
-
-    try {
-      const res = await videoEngine.process(currentFile, {
-        ...currentSettings,
-        onProgress: ({ progress }) => {
-          const pct = Math.round(progress * 100);
-          progressBar.style.width = `${pct}%`;
-          progressText.textContent = `${pct}% — keep tab open`;
-        }
-      });
-
-      statusContainer.classList.add('hidden');
-      resultsArea.classList.remove('hidden');
-
-      resultsArea.innerHTML = `
-        <div class="card">
-          <h3 class="font-bold text-center mb-4">Video Watermark Cleaned Successfully!</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <p class="text-xs mb-2">Original Video</p>
-              <video src="${res.originalUrl}" controls playsinline style="width:100%; max-height:280px;"></video>
-            </div>
-            <div>
-              <p class="text-xs mb-2 text-green-600">Cleaned Video</p>
-              <video src="${res.url}" controls playsinline style="width:100%; max-height:280px;"></video>
-            </div>
-          </div>
-          <div class="mt-4 text-center">
-            <a href="${res.url}" download="clean_${currentFile.name}" class="btn btn-primary" onclick="handleDownloadAd()">
-              <iconify-icon icon="ph:download-simple-bold" width="16"></iconify-icon>
-              Download Cleaned Video MP4
-            </a>
-          </div>
-          ${getPromoCardHtml('video')}
-        </div>
-      `;
-      smoothScrollTo(resultsArea);
-    } catch (err) {
-      console.error(err);
-      statusContainer.classList.add('hidden');
-      tunerContainer.classList.remove('hidden');
-      alert(`Video processing failed: ${err.message || err}`);
-    }
-  });
-}
-
-// ── Results Screen Promo Card Generator ──
-function getPromoCardHtml(type = 'image') {
-  return `
-    <div class="results-promo-banner" data-auto-favicon="https://ishara-madu.github.io/online-image-converter/">
-      <div class="results-promo-badge-row">
-        <span class="results-promo-tag">
-          Recommended Free Tool
-        </span>
-        <span class="badge-featured">100% Free &amp; Fast</span>
-      </div>
-      <div class="results-promo-body">
-        <div class="results-promo-icon-box">
-          <img src="https://ishara-madu.github.io/online-image-converter/favicon.ico"
-            onerror="this.onerror=null; this.src='https://www.google.com/s2/favicons?domain=ishara-madu.github.io&amp;sz=64';"
-            alt="Online Image Converter Favicon"
-            class="tool-favicon-img" width="26" height="26" loading="lazy" />
-        </div>
-        <div class="results-promo-info">
-          <h4 class="results-promo-title">Convert image formats with Online Image Converter</h4>
-          <p class="results-promo-desc">Batch convert your cleaned files to WebP, PNG, JPG, AVIF, or GIF with lossless quality right in your browser.</p>
-        </div>
-        <a href="https://ishara-madu.github.io/online-image-converter/" target="_blank" rel="noopener noreferrer" class="results-promo-btn">
-          <span>Try Image Converter</span>
-          <iconify-icon icon="ph:arrow-square-out-bold" width="16"></iconify-icon>
-        </a>
-      </div>
-    </div>
-  `;
 }
 
 // ── GitHub Star Count Fetcher ──
@@ -3159,41 +2881,8 @@ async function fetchGitHubStars() {
 
 document.addEventListener('DOMContentLoaded', () => {
   fetchGitHubStars();
-  initCustomSelects();
   initMobileMenu();
-  initAutoFavicons();
 });
-fetchGitHubStars();
-
-// ── Automatic Favicon Resolver for Tools ──
-function initAutoFavicons() {
-  document.querySelectorAll('[data-auto-favicon]').forEach((el) => {
-    const targetUrl = el.getAttribute('data-auto-favicon') || el.getAttribute('href');
-    if (!targetUrl) return;
-
-    const img = el.querySelector('.tool-favicon-img');
-    if (!img) return;
-
-    try {
-      const parsedUrl = new URL(targetUrl, window.location.href);
-      const domain = parsedUrl.hostname;
-      const directFavicon = `${parsedUrl.origin}${parsedUrl.pathname.replace(/\/+$/, '')}/assets/favicon-96x96.png`;
-      const fallbackFavicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-
-      img.onerror = () => {
-        if (img.src !== fallbackFavicon) {
-          img.src = fallbackFavicon;
-        }
-      };
-
-      if (!img.src || img.src.includes('undefined')) {
-        img.src = directFavicon;
-      }
-    } catch (e) {
-      console.warn('Auto favicon parsing failed:', e);
-    }
-  });
-}
 
 // ── Mobile Hamburger Menu & Navbar Interactions ──
 function initMobileMenu() {
@@ -3225,7 +2914,6 @@ function initMobileMenu() {
     }
   });
 
-  // Close mobile menu when clicking nav links or promo links
   headerActions.querySelectorAll('a').forEach((link) => {
     link.addEventListener('click', () => {
       closeMenu();
@@ -3236,65 +2924,5 @@ function initMobileMenu() {
     if (!headerActions.contains(e.target) && !menuBtn.contains(e.target)) {
       closeMenu();
     }
-  });
-
-  // Tools dropdown click toggle (for touch/click accessibility)
-  const toolsDropdown = document.getElementById('tools-dropdown');
-  const toolsBtn = document.getElementById('tools-dropdown-btn');
-  if (toolsDropdown && toolsBtn) {
-    toolsBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isOpen = toolsDropdown.classList.toggle('open');
-      toolsBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!toolsDropdown.contains(e.target)) {
-        toolsDropdown.classList.remove('open');
-        toolsBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-  }
-}
-
-// ── Custom Select Component Logic ──
-function initCustomSelects() {
-  document.querySelectorAll('.custom-select').forEach((selectEl) => {
-    const targetId = selectEl.getAttribute('data-select-target');
-    const nativeSelect = document.getElementById(targetId);
-    if (!nativeSelect) return;
-
-    const trigger = selectEl.querySelector('.custom-select-trigger');
-    const valueDisplay = selectEl.querySelector('.custom-select-value');
-    const options = selectEl.querySelectorAll('.custom-option');
-
-    trigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      document.querySelectorAll('.custom-select.open').forEach((other) => {
-        if (other !== selectEl) other.classList.remove('open');
-      });
-      selectEl.classList.toggle('open');
-    });
-
-    options.forEach((opt) => {
-      opt.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const val = opt.getAttribute('data-value');
-        const text = opt.querySelector('.option-title').textContent;
-
-        valueDisplay.textContent = text;
-        options.forEach((o) => o.classList.remove('selected'));
-        opt.classList.add('selected');
-
-        nativeSelect.value = val;
-        nativeSelect.dispatchEvent(new Event('change'));
-
-        selectEl.classList.remove('open');
-      });
-    });
-  });
-
-  document.addEventListener('click', () => {
-    document.querySelectorAll('.custom-select.open').forEach((s) => s.classList.remove('open'));
   });
 }
