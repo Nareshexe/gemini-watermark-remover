@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://ishara-madu.github.io/gemini-watermark-remover/"><img src="https://img.shields.io/badge/🚀_Live_Demo-GitHub_Pages-6366f1?style=for-the-badge" alt="Live Demo" /></a>
-  <a href="https://github.com/ishara-madu/gemini-watermark-remover/stargazers"><img src="https://img.shields.io/github/stars/ishara-madu/gemini-watermark-remover?style=for-the-badge&color=eab308" alt="GitHub Stars" /></a>
+  <!-- <a href="https://github.com/ishara-madu/gemini-watermark-remover/stargazers"><img src="https://img.shields.io/github/stars/ishara-madu/gemini-watermark-remover?style=for-the-badge&color=eab308" alt="GitHub Stars" /></a> -->
   <a href="https://buymeacoffee.com/ishara.madu"><img src="https://img.shields.io/badge/☕_Donate-Buy_Me_A_Coffee-f43f5e?style=for-the-badge" alt="Buy Me A Coffee" /></a>
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
 </p>
@@ -62,7 +62,7 @@ Run the project locally with any static web server:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/ishara-madu/gemini-watermark-remover.git
+# git clone https://github.com/ishara-madu/gemini-watermark-remover.git
 
 # 2. Navigate to project folder
 cd gemini-watermark-remover
@@ -82,7 +82,7 @@ Open `http://localhost:8000` in your browser.
 ## 🤝 Contributing
 
 Contributions, issues, and feature requests are welcome!
-Feel free to check the [issues page](https://github.com/ishara-madu/gemini-watermark-remover/issues).
+<!-- Feel free to check the [issues page](https://github.com/ishara-madu/gemini-watermark-remover/issues). -->
 
 1. Fork the Project
 2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
