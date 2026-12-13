@@ -1452,7 +1452,11 @@ function initImageRemover() {
   let isExporting = false;
   let tunerRoiCanvas = null;
   let openedFromBatch = false;
+  let editingBatchItemId = null;
+  let editingBatchGen = null;
+  let studioDirty = false;
   const passHistory = [];
+  const passSettingsHistory = [];
   const activeSingleObjectUrls = new Set();
 
   function showStudioLoader(title, sub, activeStep = 'decode') {
@@ -1494,6 +1498,8 @@ function initImageRemover() {
     }
     originalFrameData = null;
     passHistory.length = 0;
+    passSettingsHistory.length = 0;
+    studioDirty = false;
     if (tunerRoiCanvas) {
       tunerRoiCanvas.width = 0;
       tunerRoiCanvas.height = 0;
@@ -1599,16 +1605,17 @@ function initImageRemover() {
     }
   }
 
-  function setRemovalMode(mode) {
+  function setRemovalMode(mode, markDirty = true) {
     currentSettings.mode = mode || 'alpha';
     modeButtons.forEach(b => b.classList.toggle('active', b.dataset.removeMode === currentSettings.mode));
     if (gainGroup) {
       gainGroup.classList.toggle('is-dimmed', currentSettings.mode === 'inpaint');
     }
+    if (markDirty) studioDirty = true;
     renderTuner();
   }
 
-  function snapToCorner(corner) {
+  function snapToCorner(corner, markDirty = true) {
     if (!currentPreviewFrame || !currentBase) return;
     const { width: w, height: h } = currentPreviewFrame;
     const minDim = Math.min(w, h);
@@ -1638,12 +1645,38 @@ function initImageRemover() {
     currentSettings.offsetX = Math.round(tx - currentBase.x);
     currentSettings.offsetY = Math.round(ty - currentBase.y);
     cornerButtons.forEach(b => b.classList.toggle('active', b.dataset.corner === corner));
+    if (markDirty) studioDirty = true;
     syncOffsetSliderBounds(w, h);
     updateSliderLabels();
     renderTuner();
   }
 
-  function applyAutoSettings() {
+  function syncControlsToSettings() {
+    const w = currentPreviewFrame ? currentPreviewFrame.width : 1536;
+    const h = currentPreviewFrame ? currentPreviewFrame.height : 1536;
+    syncOffsetSliderBounds(w, h);
+    if (sliderGain) sliderGain.value = String(currentSettings.gain);
+    if (sliderScale) {
+      sliderScale.min = String(Math.min(0.5, Math.floor(currentSettings.sizeScale * 20) / 20));
+      sliderScale.max = String(Math.max(2.0, Math.ceil(currentSettings.sizeScale * 20) / 20));
+      sliderScale.step = '0.01';
+      sliderScale.value = String(currentSettings.sizeScale);
+    }
+
+    document.querySelectorAll('#panel-image .btn-preset').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === currentSettings.presetKey);
+    });
+    modeButtons.forEach(b => b.classList.toggle('active', b.dataset.removeMode === currentSettings.mode));
+    cornerButtons.forEach(b => b.classList.toggle('active', b.dataset.corner === currentSettings.corner));
+    if (gainGroup) gainGroup.classList.toggle('is-dimmed', currentSettings.mode === 'inpaint');
+
+    updateSliderLabels();
+    updateDetectBadge();
+    updatePassControls();
+    renderTuner();
+  }
+
+  function applyAutoSettings(markDirty = false) {
     const w = currentPreviewFrame ? currentPreviewFrame.width : 1536;
     const h = currentPreviewFrame ? currentPreviewFrame.height : 1536;
 
@@ -1661,27 +1694,8 @@ function initImageRemover() {
       p = { ...preset, presetKey: 'new' };
     }
     Object.assign(currentSettings, p, { mode: 'alpha', corner: 'br' });
-
-    syncOffsetSliderBounds(w, h);
-    if (sliderGain) sliderGain.value = String(currentSettings.gain);
-    if (sliderScale) {
-      sliderScale.min = String(Math.min(0.5, Math.floor(currentSettings.sizeScale * 20) / 20));
-      sliderScale.max = String(Math.max(2.0, Math.ceil(currentSettings.sizeScale * 20) / 20));
-      sliderScale.step = '0.01';
-      sliderScale.value = String(currentSettings.sizeScale);
-    }
-
-    document.querySelectorAll('#panel-image .btn-preset').forEach(b => {
-      b.classList.toggle('active', b.dataset.preset === currentSettings.presetKey);
-    });
-    modeButtons.forEach(b => b.classList.toggle('active', b.dataset.removeMode === 'alpha'));
-    cornerButtons.forEach(b => b.classList.toggle('active', b.dataset.corner === 'br'));
-    if (gainGroup) gainGroup.classList.remove('is-dimmed');
-
-    updateSliderLabels();
-    updateDetectBadge();
-    updatePassControls();
-    renderTuner();
+    if (markDirty) studioDirty = true;
+    syncControlsToSettings();
   }
 
   modeButtons.forEach(btn => {
@@ -1704,6 +1718,7 @@ function initImageRemover() {
       const p = getAdaptiveImagePreset(presetKey, w, h);
       Object.assign(currentSettings, p, { corner: 'br' });
       cornerButtons.forEach(b => b.classList.toggle('active', b.dataset.corner === 'br'));
+      studioDirty = true;
       syncOffsetSliderBounds(w, h);
       if (sliderGain) sliderGain.value = String(currentSettings.gain);
       if (sliderScale) sliderScale.value = String(currentSettings.sizeScale);
@@ -1720,6 +1735,7 @@ function initImageRemover() {
         currentSettings.corner = 'custom';
         cornerButtons.forEach(b => b.classList.remove('active'));
       }
+      studioDirty = true;
       updateSliderLabels();
       renderTuner();
     });
@@ -1747,6 +1763,7 @@ function initImageRemover() {
       currentSettings.corner = 'custom';
       currentSettings.offsetX = targetX - currentBase.x;
       currentSettings.offsetY = targetY - currentBase.y;
+      studioDirty = true;
       cornerButtons.forEach(b => b.classList.remove('active'));
       syncOffsetSliderBounds(w, h);
       updateSliderLabels();
@@ -1773,11 +1790,13 @@ function initImageRemover() {
     if (!currentPreviewFrame || !watermarkEngine || !currentBase) return;
     const { width, height, imageData } = currentPreviewFrame;
     passHistory.push(new Uint8ClampedArray(imageData.data));
+    passSettingsHistory.push({ ...currentSettings });
     applyRemovalToImageData(watermarkEngine, imageData, width, height, currentBase, currentSettings);
     if (currentOriginalBitmap && typeof currentOriginalBitmap.close === 'function') {
       try { currentOriginalBitmap.close(); } catch (e) {}
     }
     currentOriginalBitmap = await createImageBitmap(imageData);
+    studioDirty = true;
     updatePassControls();
     renderTuner();
   });
@@ -1785,11 +1804,13 @@ function initImageRemover() {
   btnUndoPass?.addEventListener('click', async () => {
     if (!currentPreviewFrame || passHistory.length === 0) return;
     const prev = passHistory.pop();
+    passSettingsHistory.pop();
     currentPreviewFrame.imageData.data.set(prev);
     if (currentOriginalBitmap && typeof currentOriginalBitmap.close === 'function') {
       try { currentOriginalBitmap.close(); } catch (e) {}
     }
     currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
+    studioDirty = true;
     updatePassControls();
     renderTuner();
   });
@@ -1798,18 +1819,86 @@ function initImageRemover() {
     if (currentPreviewFrame && originalFrameData) {
       currentPreviewFrame.imageData.data.set(originalFrameData);
       passHistory.length = 0;
+      passSettingsHistory.length = 0;
       if (currentOriginalBitmap && typeof currentOriginalBitmap.close === 'function') {
         try { currentOriginalBitmap.close(); } catch (e) {}
       }
       currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
     }
-    applyAutoSettings();
+    applyAutoSettings(true);
   });
+
+  async function syncCurrentEditToBatch({ force = false } = {}) {
+    if (!openedFromBatch || editingBatchItemId == null) return false;
+    const item = batchController.items.find(
+      it => it.id === editingBatchItemId && it.batchId === editingBatchGen
+    );
+    if (!item || !batchController.isBatchActive(item.batchId)) return false;
+    if (!currentPreviewFrame || !watermarkEngine || !currentBase) return false;
+
+    // Only apply back to the batch if the user made edits, or explicitly exported/forced
+    if (!force && !studioDirty) {
+      return false;
+    }
+
+    let canvas = null;
+    try {
+      const { width, height, imageData } = currentPreviewFrame;
+      const copy = new ImageData(new Uint8ClampedArray(imageData.data), width, height);
+      applyRemovalToImageData(watermarkEngine, copy, width, height, currentBase, currentSettings);
+
+      canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').putImageData(copy, 0, 0);
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!blob || !batchController.isBatchActive(item.batchId)) return false;
+
+      if (item.cleanedUrl) {
+        try { URL.revokeObjectURL(item.cleanedUrl); } catch (e) {}
+        batchController.activeObjectUrls.delete(item.cleanedUrl);
+      }
+      const cleanedUrl = URL.createObjectURL(blob);
+      batchController.activeObjectUrls.add(cleanedUrl);
+
+      item.cleanedBlob = blob;
+      item.cleanedUrl = cleanedUrl;
+      item.width = width;
+      item.height = height;
+      item.editedInStudio = true;
+      item.studioState = {
+        settings: { ...currentSettings },
+        passOps: passSettingsHistory.map(op => ({ ...op }))
+      };
+      studioDirty = false;
+
+      batchController.updateItemStatus(
+        item,
+        'completed',
+        { detection: currentDetected || item.detection, editedInStudio: true },
+        item.batchId
+      );
+      batchController.finishBatch(item.batchId);
+      return true;
+    } catch (err) {
+      console.error('Failed to sync studio edits to batch:', err);
+      return false;
+    } finally {
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+        canvas = null;
+      }
+    }
+  }
 
   function clearCurrentSingleImage() {
     releaseSinglePreviewMemory();
     currentFile = null;
     openedFromBatch = false;
+    editingBatchItemId = null;
+    editingBatchGen = null;
     if (btnBackToBatch) btnBackToBatch.classList.add('hidden');
     if (tunerContainer) tunerContainer.classList.add('hidden');
     if (resultsArea) {
@@ -1822,10 +1911,19 @@ function initImageRemover() {
 
   btnClearImage?.addEventListener('click', clearCurrentSingleImage);
 
-  btnBackToBatch?.addEventListener('click', () => {
+  async function returnToBatchView() {
+    if (btnBackToBatch) btnBackToBatch.disabled = true;
+    try {
+      await syncCurrentEditToBatch();
+    } finally {
+      if (btnBackToBatch) btnBackToBatch.disabled = false;
+    }
+
     releaseSinglePreviewMemory();
     currentFile = null;
     openedFromBatch = false;
+    editingBatchItemId = null;
+    editingBatchGen = null;
     if (btnBackToBatch) btnBackToBatch.classList.add('hidden');
     if (tunerContainer) tunerContainer.classList.add('hidden');
     if (resultsArea) {
@@ -1836,7 +1934,9 @@ function initImageRemover() {
       batchContainer.classList.remove('hidden');
       smoothScrollTo(batchContainer);
     }
-  });
+  }
+
+  btnBackToBatch?.addEventListener('click', returnToBatchView);
 
   // ── Scoped Studio Popup Error Dialog (auto-closes in max 6 seconds with live progress bar) ──
   const ERROR_DIALOG_MAX_MS = 6000;
@@ -2178,7 +2278,9 @@ function initImageRemover() {
         if (item.width && item.height) {
           metaHtml = `<span>${item.width}&times;${item.height}px &bull; Size: <strong>${kb} KB</strong></span>`;
         }
-        if (status === 'completed' && item.detection) {
+        if (status === 'completed' && item.editedInStudio) {
+          metaHtml += ` &bull; <span><strong>Edited in Studio</strong></span>`;
+        } else if (status === 'completed' && item.detection) {
           const scorePct = Math.round(item.detection.score * 100);
           metaHtml += ` &bull; <span>Detected: <strong>${this.escapeText(item.detection.name)}</strong> (${scorePct}% match)</span>`;
         }
@@ -2438,9 +2540,9 @@ function initImageRemover() {
       if (this.isProcessing) return;
       if (!item || !item.file) return;
 
-      // Hide batch view and allow returning to batch
+      // Hide batch view and allow returning to batch with synced edits
       if (batchContainer) batchContainer.classList.add('hidden');
-      handleImageFile(item.file, { fromBatch: true });
+      handleImageFile(item.file, { fromBatch: true, batchItem: item });
     },
 
     removeItem(itemId) {
@@ -2895,6 +2997,9 @@ function initImageRemover() {
     clearBatchValidationAlert();
     releaseSinglePreviewMemory();
     openedFromBatch = Boolean(opts && opts.fromBatch);
+    const batchItem = opts && opts.batchItem ? opts.batchItem : null;
+    editingBatchItemId = openedFromBatch && batchItem ? batchItem.id : null;
+    editingBatchGen = openedFromBatch && batchItem ? batchItem.batchId : null;
     if (btnBackToBatch) {
       btnBackToBatch.classList.toggle('hidden', !openedFromBatch);
     }
@@ -2914,7 +3019,6 @@ function initImageRemover() {
       currentPreviewFrame = await grabImageFrame(file);
       originalFrameData = new Uint8ClampedArray(currentPreviewFrame.imageData.data);
       currentBase = watermarkEngine.getWatermarkInfo(currentPreviewFrame.width, currentPreviewFrame.height);
-      currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
 
       showStudioLoader('Finding the Watermark...', 'Checking common corners for sparkle icons.', 'detect');
       await new Promise(r => setTimeout(r, 20));
@@ -2926,17 +3030,44 @@ function initImageRemover() {
         watermarkEngine
       );
 
+      // Replay any prior Studio passes & settings when re-opening an edited batch item
+      const savedStudio = batchItem && batchItem.studioState ? batchItem.studioState : null;
+      if (savedStudio && Array.isArray(savedStudio.passOps)) {
+        for (const op of savedStudio.passOps) {
+          passHistory.push(new Uint8ClampedArray(currentPreviewFrame.imageData.data));
+          passSettingsHistory.push({ ...op });
+          applyRemovalToImageData(
+            watermarkEngine,
+            currentPreviewFrame.imageData,
+            currentPreviewFrame.width,
+            currentPreviewFrame.height,
+            currentBase,
+            op
+          );
+        }
+      }
+      currentOriginalBitmap = await createImageBitmap(currentPreviewFrame.imageData);
+
       showStudioLoader('Preparing Preview...', 'Setting up your close-up preview and cleanup options.', 'render');
       await new Promise(r => setTimeout(r, 20));
 
       tunerContainer.classList.remove('hidden');
-      applyAutoSettings();
+      if (savedStudio && savedStudio.settings) {
+        Object.assign(currentSettings, savedStudio.settings);
+        studioDirty = false;
+        syncControlsToSettings();
+      } else {
+        applyAutoSettings(false);
+        studioDirty = false;
+      }
       smoothScrollTo(tunerContainer);
     } catch (err) {
       console.error('Image processing failed:', err);
       releaseSinglePreviewMemory();
       currentFile = null;
       openedFromBatch = false;
+      editingBatchItemId = null;
+      editingBatchGen = null;
       if (btnBackToBatch) btnBackToBatch.classList.add('hidden');
       showBatchValidationAlert('Failed to process image: ' + (err && err.message ? err.message : 'Could not decode or analyze this image file.'));
     } finally {
@@ -2984,6 +3115,15 @@ function initImageRemover() {
       const downloadName = generateUniqueCleanName(currentFile.name, new Set(), ext);
       const formatLabel = ext.toUpperCase();
 
+      // Sync exported edit back to batch queue when launched from a batch item
+      if (openedFromBatch && editingBatchItemId != null) {
+        await syncCurrentEditToBatch({ force: true });
+      }
+
+      const backBatchBtnHtml = openedFromBatch
+        ? `<button type="button" id="btn-results-back-to-batch" class="btn btn-secondary text-xs"><span>Back to Batch</span></button>`
+        : '';
+
       resultsArea.classList.remove('hidden');
       resultsArea.innerHTML = `
         <div class="card">
@@ -3011,6 +3151,7 @@ function initImageRemover() {
               ${SVG_ICONS.sliders}
               <span>Adjust in Studio</span>
             </button>
+            ${backBatchBtnHtml}
             <button type="button" id="btn-results-new" class="btn btn-danger-ghost text-xs">
               <span>Clean Another Image</span>
             </button>
@@ -3029,6 +3170,8 @@ function initImageRemover() {
         renderTuner();
         smoothScrollTo(tunerContainer);
       });
+
+      document.getElementById('btn-results-back-to-batch')?.addEventListener('click', returnToBatchView);
 
       document.getElementById('btn-results-new')?.addEventListener('click', clearCurrentSingleImage);
 
