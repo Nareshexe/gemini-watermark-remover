@@ -1531,7 +1531,7 @@ function initImageRemover() {
         loaderEl.innerHTML = `
           <div class="dropzone-spinner"></div>
           <p class="dropzone-title"></p>
-          <p class="dropzone-sub">Running local pixel analysis...</p>
+          <p class="dropzone-sub">Preparing your photo...</p>
         `;
         dropzone.appendChild(loaderEl);
       }
@@ -1560,7 +1560,9 @@ function initImageRemover() {
   function updatePassControls() {
     const count = passHistory.length;
     if (passCountPill) {
-      passCountPill.textContent = `${count} ${count === 1 ? 'Pass' : 'Passes'} Applied`;
+      passCountPill.textContent = count === 0
+        ? 'No Extra Edits Yet'
+        : `${count} Extra ${count === 1 ? 'Spot' : 'Spots'} Cleaned`;
     }
     if (btnUndoPass) {
       btnUndoPass.disabled = count === 0;
@@ -1593,11 +1595,11 @@ function initImageRemover() {
     if (currentDetected) {
       if (currentDetected.matchFound) {
         badgeEl.className = 'detect-badge';
-        badgeEl.innerHTML = `${SVG_ICONS.scan} <span>Watermark detected (${Math.round(currentDetected.score * 100)}% confidence) — ready to clean</span>`;
+        badgeEl.innerHTML = `${SVG_ICONS.scan} <span>Watermark found — ready to clean!</span>`;
         badgeEl.classList.remove('hidden');
       } else {
         badgeEl.className = 'detect-badge warning';
-        badgeEl.innerHTML = `${SVG_ICONS.info} <span>Custom mode ready — click anywhere or pick a corner to clean</span>`;
+        badgeEl.innerHTML = `${SVG_ICONS.info} <span>Ready — click any spot on your photo or choose a corner</span>`;
         badgeEl.classList.remove('hidden');
       }
     } else {
@@ -2059,13 +2061,13 @@ function initImageRemover() {
       resultsArea.classList.add('hidden');
       if (batchContainer) batchContainer.classList.remove('hidden');
 
-      if (batchProgressTitle) batchProgressTitle.textContent = 'Preparing Batch...';
-      if (batchProgressCount) batchProgressCount.textContent = `0 of ${files.length} completed`;
+      if (batchProgressTitle) batchProgressTitle.textContent = 'Preparing Your Photos...';
+      if (batchProgressCount) batchProgressCount.textContent = `0 of ${files.length} ready`;
       if (batchProgressBar) batchProgressBar.style.width = '0%';
       if (btnBatchDownloadZip) {
         btnBatchDownloadZip.disabled = true;
         btnBatchDownloadZip.onclick = null;
-        btnBatchDownloadZip.innerHTML = `${SVG_ICONS.download} <span>Download All Cleaned Images (.ZIP)</span>`;
+        btnBatchDownloadZip.innerHTML = `${SVG_ICONS.download} <span>Download All Clean Photos (.ZIP)</span>`;
       }
       if (batchItemsList) batchItemsList.innerHTML = '';
 
@@ -2246,7 +2248,7 @@ function initImageRemover() {
           cleanWrapper.innerHTML = `
             <div class="batch-thumb-placeholder is-scanning">
               <div class="status-spinner" style="width: 1.25rem; height: 1.25rem;"></div>
-              <span>Scanning &amp; unblending...</span>
+              <span>Cleaning watermark...</span>
             </div>
           `;
         } else if (status === 'completed' && item.cleanedUrl) {
@@ -2279,10 +2281,9 @@ function initImageRemover() {
           metaHtml = `<span>${item.width}&times;${item.height}px &bull; Size: <strong>${kb} KB</strong></span>`;
         }
         if (status === 'completed' && item.editedInStudio) {
-          metaHtml += ` &bull; <span><strong>Edited in Studio</strong></span>`;
+          metaHtml += ` &bull; <span><strong>Custom Edited</strong></span>`;
         } else if (status === 'completed' && item.detection) {
-          const scorePct = Math.round(item.detection.score * 100);
-          metaHtml += ` &bull; <span>Detected: <strong>${this.escapeText(item.detection.name)}</strong> (${scorePct}% match)</span>`;
+          metaHtml += ` &bull; <span><strong>Watermark Cleaned</strong></span>`;
         }
         meta.innerHTML = metaHtml;
       }
@@ -2340,7 +2341,7 @@ function initImageRemover() {
           const btnTuner = document.createElement('button');
           btnTuner.type = 'button';
           btnTuner.className = 'btn btn-secondary text-xs btn-open-tuner';
-          btnTuner.innerHTML = `${SVG_ICONS.sliders} <span>Open in Studio</span>`;
+          btnTuner.innerHTML = `${SVG_ICONS.sliders} <span>Edit Myself</span>`;
           btnTuner.onclick = () => {
             if (this.isProcessing) {
               showBatchValidationAlert('Please wait until the current batch finishes cleaning before opening an image.', 'Studio Busy');
@@ -2367,18 +2368,18 @@ function initImageRemover() {
       }
       if (currentProcessed < total) {
         if (batchProgressTitle) {
-          batchProgressTitle.textContent = `Cleaning image ${currentProcessed + 1} of ${total}...`;
+          batchProgressTitle.textContent = `Cleaning photo ${currentProcessed + 1} of ${total}...`;
         }
         if (batchProgressCount) {
-          batchProgressCount.textContent = `${completedCount} of ${total} images completed`;
+          batchProgressCount.textContent = `${completedCount} of ${total} photos ready`;
         }
       } else {
         if (batchProgressTitle) {
-          batchProgressTitle.textContent = 'Batch Processing Completed';
+          batchProgressTitle.textContent = 'All Done! Your Photos Are Ready';
         }
         const reviewCount = this.items.filter(it => it.status === 'needs-review').length;
         const failedCount = this.items.filter(it => it.status === 'failed').length;
-        let countText = `${completedCount} of ${total} images cleaned successfully`;
+        let countText = `${completedCount} of ${total} photos cleaned`;
         if (reviewCount > 0 || failedCount > 0) {
           const notes = [];
           if (reviewCount > 0) notes.push(`${reviewCount} need review`);
@@ -2467,10 +2468,9 @@ function initImageRemover() {
           // An image must NEVER be silently cleaned with fallback presets if detection is uncertain.
           // matchFound must be true and score must be >= 0.10.
           if (!detected || !detected.matchFound || detected.score < 0.10) {
-            const scorePct = detected && Number.isFinite(detected.score) ? Math.round(detected.score * 100) : 0;
             this.updateItemStatus(item, 'needs-review', {
               detection: detected,
-              message: `Watermark not detected with high confidence (${scorePct}% match). Skipped automatic cleaning to avoid distortion.`
+              message: 'We didn’t spot a standard corner mark automatically, so we left this photo untouched. Click "Edit Myself" or "Force Clean" to remove it.'
             }, batchId);
           } else {
             // High confidence match -> Run cleaning engine on a clone of imageData
@@ -2647,7 +2647,7 @@ function initImageRemover() {
           btnBatchDownloadZip.disabled = false;
           btnBatchDownloadZip.innerHTML = `
             ${SVG_ICONS.download}
-            <span>Download All Cleaned Images (${completedItems.length} .PNG in .ZIP)</span>
+            <span>Download All Clean Photos (${completedItems.length} in .ZIP)</span>
           `;
 
           btnBatchDownloadZip.onclick = async () => {

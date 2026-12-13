@@ -4,11 +4,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearMark Studio — Modern Zero-Blur AI Image Overlay Eraser</title>
+  <title>ClearMark — Easy &amp; Private Photo Watermark Remover</title>
   <meta name="description"
-    content="ClearMark Studio is a free, 100% client-side AI image restoration workspace. Remove Gemini, Imagen 3, and Nano Banana watermarks or custom corner marks with exact alpha unblending, smart surround patch, and batch ZIP export." />
+    content="ClearMark helps you remove corner sparkles, logos, and unwanted marks from your photos in seconds—privately inside your own web browser with zero uploads." />
   <meta name="keywords"
-    content="clearmark studio, ai watermark remover, alpha unblending, gemini watermark eraser, imagen 3 cleaner, nano banana watermark remover, batch zip image cleaner" />
+    content="clearmark, photo watermark remover, remove corner logo, gemini photo cleaner, clean ai pictures, batch photo downloader" />
   <meta name="robots" content="index, follow" />
   <meta name="author" content="Ishara M." />
   <meta name="theme-color" content="#070a11" />
@@ -123,14 +123,14 @@
         </svg>
         <div class="ub-brand-wordmark">
           <span class="ub-brand-name">Clear<span>Mark</span></span>
-          <span class="ub-brand-pill">STUDIO</span>
+          <span class="ub-brand-pill">PHOTO</span>
         </div>
       </a>
 
       <nav class="ub-nav-rail" aria-label="Main Navigation">
-        <a href="#studio-dock" class="ub-nav-link active">Studio</a>
+        <a href="#studio-dock" class="ub-nav-link active">Remover</a>
         <a href="#comparison" class="ub-nav-link">Before &amp; After</a>
-        <a href="#models-showcase" class="ub-nav-link">Compatibility</a>
+        <a href="#models-showcase" class="ub-nav-link">Works With</a>
         <a href="#faq" class="ub-nav-link">FAQ</a>
         <a href="./about.html" class="ub-nav-link">About</a>
         <a href="./contact.html" class="ub-nav-link">Contact</a>
@@ -162,9 +162,9 @@
 
       <div id="header-actions" class="ub-mobile-drawer">
         <div class="mobile-nav-links">
-          <a href="#studio-dock" class="mobile-nav-link active">Image Studio</a>
+          <a href="#studio-dock" class="mobile-nav-link active">Watermark Remover</a>
           <a href="#comparison" class="mobile-nav-link">Before &amp; After</a>
-          <a href="#models-showcase" class="mobile-nav-link">Compatibility</a>
+          <a href="#models-showcase" class="mobile-nav-link">Works With</a>
           <a href="#faq" class="mobile-nav-link">FAQ</a>
           <a href="./about.html" class="mobile-nav-link">About ClearMark</a>
           <a href="./contact.html" class="mobile-nav-link">Contact Us</a>
@@ -339,12 +339,12 @@
             <div class="tuner-top-bar">
               <div id="img-detect-badge" class="detect-badge hidden"></div>
               <div class="tuner-top-actions">
-                <span id="img-pass-count" class="cm-pass-pill">0 Passes Applied</span>
+                <span id="img-pass-count" class="cm-pass-pill">No Extra Edits Yet</span>
                 <button type="button" id="btn-back-to-batch" class="btn btn-secondary text-xs hidden">
-                  <span>Back to Batch</span>
+                  <span>Back to My Photos</span>
                 </button>
                 <button type="button" id="btn-img-clear" class="btn btn-danger-ghost text-xs">
-                  <span>Remove Image</span>
+                  <span>Remove Photo</span>
                 </button>
               </div>
             </div>
@@ -400,10 +400,10 @@
                 <span class="tuner-preset-label">Watermark Size:</span>
                 <div class="tuner-preset-buttons">
                   <button type="button" class="btn-preset active" data-preset="new" id="btn-preset-img-nano">
-                    <span>Standard (Gemini / Imagen)</span>
+                    <span>Standard Mark</span>
                   </button>
                   <button type="button" class="btn-preset" data-preset="classic" id="btn-preset-img-classic">
-                    <span>Compact Corner</span>
+                    <span>Small Corner</span>
                   </button>
                 </div>
               </div>
@@ -411,9 +411,9 @@
               <div class="tuner-preset-row">
                 <label class="tuner-preset-label" for="select-export-format">Save As:</label>
                 <select id="select-export-format" class="cm-format-select">
-                  <option value="image/png" selected>PNG (Best Quality)</option>
-                  <option value="image/webp">WebP (Balanced)</option>
-                  <option value="image/jpeg">JPEG (Compact)</option>
+                  <option value="image/png" selected>High Quality (PNG)</option>
+                  <option value="image/webp">Small File (WebP)</option>
+                  <option value="image/jpeg">Standard Photo (JPEG)</option>
                 </select>
               </div>
             </div>
@@ -438,17 +438,17 @@
             </div>
 
             <div class="tuner-actions">
-              <button type="button" id="btn-img-apply-pass" class="btn btn-secondary text-xs">Apply &amp; Clean Another Spot</button>
-              <button type="button" id="btn-img-undo-pass" class="btn btn-secondary text-xs" disabled>Undo Last Pass</button>
-              <button type="button" id="btn-img-reset-sliders" class="btn btn-secondary text-xs">Reset All</button>
-              <button type="button" id="btn-img-export" class="btn btn-primary">Clean &amp; Export Image</button>
+              <button type="button" id="btn-img-apply-pass" class="btn btn-secondary text-xs">Clean This Spot &amp; Pick Another</button>
+              <button type="button" id="btn-img-undo-pass" class="btn btn-secondary text-xs" disabled>Undo Last Spot</button>
+              <button type="button" id="btn-img-reset-sliders" class="btn btn-secondary text-xs">Start Over</button>
+              <button type="button" id="btn-img-export" class="btn btn-primary">Save Clean Photo</button>
             </div>
           </div>
 
           <div id="img-batch-container" class="batch-container hidden mt-4">
             <div class="batch-header text-center">
-              <h3 id="batch-progress-title" class="font-bold text-base mb-1">Processing Batch</h3>
-              <p id="batch-progress-count" class="text-xs text-muted mb-2">0 of 0 completed</p>
+              <h3 id="batch-progress-title" class="font-bold text-base mb-1">Cleaning Your Photos</h3>
+              <p id="batch-progress-count" class="text-xs text-muted mb-2">0 of 0 ready</p>
               <div class="progress-bar-container">
                 <div id="batch-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
               </div>
@@ -456,10 +456,10 @@
             <div id="batch-items-list" class="batch-items-list mt-4"></div>
             <div id="batch-actions-bar" class="batch-actions-bar mt-4 flex flex-wrap gap-2 justify-center items-center">
               <button type="button" id="btn-batch-download-zip" class="btn btn-primary" disabled>
-                <span>Download All Clean Images (.ZIP)</span>
+                <span>Download All Clean Photos (.ZIP)</span>
               </button>
               <button type="button" id="btn-batch-reset" class="btn btn-secondary text-xs">
-                <span>Clear &amp; Start New Batch</span>
+                <span>Clear &amp; Add New Photos</span>
               </button>
             </div>
           </div>
@@ -636,54 +636,54 @@
       </div>
     </section>
 
-    <!-- Supported Models & Playbook -->
+    <!-- Supported Photos & Guide -->
     <section id="models-showcase" class="ub-models-section">
       <div class="ub-section-head cm-reveal">
         <div>
-          <span class="ub-kicker">Compatibility</span>
-          <h2 class="ub-heading">Made for Gemini, Imagen &amp; Custom Photos</h2>
+          <span class="ub-kicker">What It Cleans</span>
+          <h2 class="ub-heading">Great for Everyday Photos, AI Art &amp; Stickers</h2>
         </div>
         <p class="ub-subcopy">
-          Ready-to-use cleanup presets for AI-generated photos—plus easy manual positioning when a mark is somewhere else.
+          Works automatically for common AI corner stars—plus simple tools to move the box over any mark yourself.
         </p>
       </div>
 
       <div id="guide" class="ub-myth-banner cm-reveal" data-nosnippet>
         <div class="ub-myth-head">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span>Good to Know: Can You Turn Off Watermarks Inside Gemini Prompts?</span>
+          <span>Good to Know: Why Gemini Still Adds a Corner Sparkle</span>
         </div>
         <p>
-          <strong>No.</strong> Gemini adds its corner sparkle automatically when saving generated photos, and prompts like <em>"no watermark"</em> do not turn it off. <strong>ClearMark Studio</strong> lets you clean the saved image cleanly right afterward.
+          Even when you ask Gemini for <em>"no watermark"</em>, it still places a little white star in the corner of saved pictures. <strong>ClearMark</strong> lets you wipe that saved corner clean right after you download it.
         </p>
       </div>
 
       <div class="ub-models-strip">
         <article class="ub-model-tile cm-reveal">
           <div class="ub-model-top">
-            <span class="ub-model-tag">AI IMAGES</span>
-            <span class="ub-model-ext">PNG • JPG • WEBP</span>
+            <span class="ub-model-tag">AI PHOTOS</span>
+            <span class="ub-model-ext">AUTO DETECT</span>
           </div>
-          <h3 class="ub-model-name">Google Gemini &amp; Nano Banana</h3>
-          <p class="ub-model-desc">Finds corner sparkles automatically and lets you download clean PNG, WebP, or JPG copies immediately.</p>
+          <h3 class="ub-model-name">Google Gemini Pictures</h3>
+          <p class="ub-model-desc">Finds corner stars right away so you can save clean photos without any blurry spots.</p>
         </article>
 
         <article class="ub-model-tile cm-reveal cm-d1">
           <div class="ub-model-top">
-            <span class="ub-model-tag">REALISTIC PHOTOS</span>
-            <span class="ub-model-ext">PNG • JPG • WEBP</span>
+            <span class="ub-model-tag">PORTRAITS &amp; ART</span>
+            <span class="ub-model-ext">CRISP DETAIL</span>
           </div>
-          <h3 class="ub-model-name">Google Imagen 3 Pictures</h3>
-          <p class="ub-model-desc">Preserves fine details, skin texture, and backgrounds behind the corner icon with zero smudging.</p>
+          <h3 class="ub-model-name">Realistic Photos &amp; Artwork</h3>
+          <p class="ub-model-desc">Keeps hair, skin, skies, and fine textures sharp behind the corner logo with zero smudging.</p>
         </article>
 
         <article class="ub-model-tile cm-reveal cm-d2">
           <div class="ub-model-top">
-            <span class="ub-model-tag">ANY PHOTO</span>
-            <span class="ub-model-ext">4 CORNERS + BLEND</span>
+            <span class="ub-model-tag">CUSTOM SPOTS</span>
+            <span class="ub-model-ext">ANY CORNER + BLEND</span>
           </div>
-          <h3 class="ub-model-name">Cropped, Rotated &amp; Custom Marks</h3>
-          <p class="ub-model-desc">Jump to any of the 4 corners, click directly on your mark, or switch to Smooth Blend for solid stamps.</p>
+          <h3 class="ub-model-name">Cropped, Rotated &amp; Solid Marks</h3>
+          <p class="ub-model-desc">Tap any corner, click directly on a mark, or pick Smooth Blend to remove solid logos and stickers.</p>
         </article>
       </div>
 
@@ -727,7 +727,7 @@
               <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </summary>
             <div class="faq-answer">
-              ClearMark reverses the soft white transparency used in Gemini and Imagen corner sparkles, lifting the mark off so your real photo shows through cleanly instead of smearing pixels.
+              ClearMark gently lifts away the white corner sparkle instead of smearing the background, so your real photo shows through cleanly without any blurry patch.
             </div>
           </details>
 
@@ -737,7 +737,7 @@
               <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </summary>
             <div class="faq-answer">
-              Tap one of the <strong>Quick Corner</strong> buttons or click and drag directly on your photo preview to move the box anywhere. For solid logos or custom marks, switch <strong>Cleanup Style</strong> to <strong>Smooth Blend</strong> and click <strong>Apply &amp; Clean Another Spot</strong> if you want to clean more than one area.
+              Tap one of the <strong>Quick Corner</strong> buttons or click and drag directly on your photo preview to move the box anywhere. For solid logos or stickers, switch <strong>Cleanup Style</strong> to <strong>Smooth Blend</strong> and click <strong>Clean This Spot &amp; Pick Another</strong> if you want to clean more than one area.
             </div>
           </details>
 
@@ -798,17 +798,17 @@
         </div>
 
         <div class="ub-footer-col">
-          <h4>Studio</h4>
+          <h4>Explore</h4>
           <ul class="ub-footer-links">
-            <li><a href="#studio-dock">Image Studio</a></li>
+            <li><a href="#studio-dock">Watermark Remover</a></li>
             <li><a href="#comparison">Before &amp; After</a></li>
             <li><a href="#how-it-works">How It Works</a></li>
-            <li><a href="#models-showcase">Compatibility</a></li>
+            <li><a href="#models-showcase">Works With</a></li>
           </ul>
         </div>
 
         <div class="ub-footer-col">
-          <h4>Resources</h4>
+          <h4>Helpful Links</h4>
           <ul class="ub-footer-links">
             <li><a href="./about.html">About ClearMark</a></li>
             <li><a href="./contact.html">Contact Us</a></li>
@@ -818,11 +818,11 @@
         </div>
 
         <div class="ub-footer-col">
-          <h4>Legal &amp; Support</h4>
+          <h4>Privacy &amp; Terms</h4>
           <ul class="ub-footer-links">
             <li><a href="./privacy-policy.html">Privacy Policy</a></li>
             <li><a href="./terms-of-service.html">Terms of Service</a></li>
-            <li><a href="./disclaimer.html">Disclaimer &amp; DMCA</a></li>
+            <li><a href="./disclaimer.html">Disclaimer &amp; Copyright</a></li>
             <li><a href="https://buymeacoffee.com/ishara.madu" target="_blank" rel="noopener noreferrer">Support on BuyMeACoffee</a></li>
           </ul>
         </div>
@@ -831,8 +831,8 @@
       <div class="ub-footer-wordmark" aria-hidden="true">CLEARMARK</div>
 
       <div class="ub-footer-bottom">
-        <span>Built by <a href="https://ishara-madu.github.io/" target="_blank" rel="noopener noreferrer">Ishara M.</a></span>
-        <span>100% PRIVATE • NO UPLOADS • OPEN SOURCE</span>
+        <span>Made by <a href="https://ishara-madu.github.io/" target="_blank" rel="noopener noreferrer">Ishara M.</a></span>
+        <span>100% PRIVATE • NO UPLOADS • FREE TO USE</span>
       </div>
     </div>
   </footer>
